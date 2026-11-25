@@ -2,16 +2,15 @@
 // Executar: npm run db:seed   (apaga e recria tudo)
 import 'dotenv/config';
 import crypto from 'node:crypto';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/prisma/client';
 import type { Classificacao, TipoMedicamento, Papel } from '../src/generated/prisma/enums';
 import { hashSenha, cifrar, indiceCpf } from '../src/server/cripto';
+import { novoPrisma } from '../src/server/conexao-banco';
+import { comCifraDeCampos } from '../src/server/cifra-campos';
 import { normalizar, slugificar } from '../src/lib/texto';
 
-const urlBanco = new URL(process.env.DATABASE_URL!);
-const schemaBanco = urlBanco.searchParams.get('schema') ?? undefined;
-urlBanco.searchParams.delete('schema');
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: urlBanco.toString(), ssl: urlBanco.hostname.includes('supabase') ? { rejectUnauthorized: false } : undefined }, { schema: schemaBanco }) });
+// O seed zera tabelas (exige ser dono): usa a conexão de migração quando houver. Dados pessoais saem
+// cifrados como no site (mesma extensão de cifragem transparente).
+const db = comCifraDeCampos(novoPrisma(process.env.DATABASE_URL_MIGRACAO || process.env.DATABASE_URL!, { nomeApp: 'newfarma-seed', max: 2 }).cliente);
 
 // Gerador pseudoaleatório determinístico: o mesmo seed gera sempre os mesmos dados
 let semente = 20261122;

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { configuracaoTls } from '@/server/db';
+import { configuracaoTls } from '@/server/conexao-banco';
 
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIBteste\n-----END CERTIFICATE-----';
 

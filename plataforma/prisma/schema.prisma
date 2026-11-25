@@ -170,7 +170,9 @@ model Usuario {
   /// CPF cifrado (AES-256-GCM) + hash para busca/unicidade sem expor o dado
   cpfCifrado       String?
   cpfHash          String?   @unique
+  /// Telefone cifrado (transparente, src/server/cifra-campos.ts) + índice HMAC para o WhatsApp achar o cadastro
   telefone         String?
+  telefoneHash     String?
   nascimento       DateTime?
   papel            Papel     @default(CLIENTE)
   lojaId           String?
@@ -204,6 +206,7 @@ model Usuario {
   conversasAtendidas Conversa[] @relation("ConversasFarmaceutico")
 
   @@index([papel])
+  @@index([telefoneHash])
 }
 
 model Sessao {

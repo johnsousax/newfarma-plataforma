@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "gerar-chave": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
+    "recifrar": "tsx --conditions=react-server scripts/recifrar.ts",
+    "gerar-chave":"node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
     "postinstall": "prisma generate"
   },
   "dependencies": {

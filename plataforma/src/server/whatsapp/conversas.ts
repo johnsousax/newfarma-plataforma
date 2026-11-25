@@ -1,6 +1,6 @@
 import 'server-only';
 import { db } from '../db';
-import { cifrar, decifrar, cifrarBytes, decifrarBytes } from '../cripto';
+import { cifrar, decifrar, cifrarBytes, decifrarBytes, indiceTelefone } from '../cripto';
 import { ErroNegocio } from '../erros';
 import { auditar } from '../auditoria';
 import { enviarTexto } from './evolution';
@@ -23,7 +23,7 @@ const previa = (tipo: string, texto?: string | null) => (texto ? texto.slice(0, 
 /** Grava mensagem vinda do webhook (recebida ou enviada pelo celular da loja). Idempotente pelo id externo. */
 export async function registrarMensagem(m: Recebida) {
   if (await db.whatsappMensagem.findUnique({ where: { externoId: m.externoId }, select: { id: true } })) return;
-  const cliente = await db.usuario.findFirst({ where: { telefone: { in: [m.numero, m.numero.replace(/^55/, '')] } }, select: { id: true, nome: true } });
+  const cliente = await db.usuario.findFirst({ where: { telefoneHash: indiceTelefone(m.numero), ativo: true }, select: { id: true, nome: true } });
   const conversa = await db.whatsappConversa.upsert({
     where: { telefone: m.numero },
     create: { telefone: m.numero, nome: (!m.deMim && m.nome) || cliente?.nome || null, usuarioId: cliente?.id ?? null, ultimaPrevia: previa(m.tipo, m.texto), ultimaEm: m.quando, naoLidas: m.deMim ? 0 : 1 },

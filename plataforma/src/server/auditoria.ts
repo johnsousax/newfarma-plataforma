@@ -1,6 +1,6 @@
 import 'server-only';
 import { db, type Tx } from './db';
-import { config } from './config';
+import { chaveiro } from './config';
 import { sha256, hmacHex } from './cripto';
 import type { Prisma } from '@/generated/prisma/client';
 
@@ -8,13 +8,19 @@ type Entrada = { usuarioId?: string | null; alvo?: string | null; ip?: string | 
 
 /**
  * Formato do hash de cada registro:
- *  - `h2:<hex>` HMAC-SHA256 com chave derivada da APP_MASTER_KEY (atual). Quem tem acesso só ao banco
- *    não consegue recalcular a cadeia depois de alterar um registro.
+ *  - `h2:<idChave>:<hex>` HMAC-SHA256 com chave derivada da APP_MASTER_KEY. Quem tem acesso só ao banco
+ *    não consegue recalcular a cadeia depois de alterar um registro. O id permite verificar registros
+ *    assinados antes de uma rotação (chaves antigas ficam no chaveiro).
  *  - `<hex>` SHA-256 puro: registros antigos, aceitos apenas ANTES do primeiro `h2` (sem rebaixamento).
  * Além disso, o banco recusa UPDATE/DELETE na tabela (migração auditoria_imutavel).
  */
 const PREFIXO = 'h2:';
-const assinar = (base: unknown) => PREFIXO + hmacHex(config.chaves.auditoria, JSON.stringify(base));
+const assinar = (base: unknown) => `${PREFIXO}${chaveiro.atual.id}:${hmacHex(chaveiro.atual.auditoria, JSON.stringify(base))}`;
+function conferirAssinatura(base: unknown, hash: string) {
+  const [, id, hex] = hash.split(':');
+  const v = id ? chaveiro.porId(id) : null;
+  return !!v && hex === hmacHex(v.auditoria, JSON.stringify(base));
+}
 
 /**
  * Registra um evento na trilha encadeada. Um advisory lock serializa as inserções, garantindo
@@ -48,7 +54,7 @@ export async function verificarCadeia(): Promise<ResultadoCadeia> {
       total++;
       const base = { acao: r.acao, usuarioId: r.usuarioId, alvo: r.alvo, ip: r.ip, detalhes: r.detalhes ?? null, criadoEm: r.criadoEm.toISOString(), hashAnterior: r.hashAnterior };
       const assinado = r.hash.startsWith(PREFIXO);
-      const ok = r.hashAnterior === anterior && (assinado ? assinar(base) === r.hash : !jaAssinado && sha256(JSON.stringify(base)) === r.hash);
+      const ok = r.hashAnterior === anterior && (assinado ? conferirAssinatura(base, r.hash) : !jaAssinado && sha256(JSON.stringify(base)) === r.hash);
       if (!ok) return { integra: false, total, falhaEm: r.seq, ultimoHash: anterior };
       jaAssinado ||= assinado;
       anterior = r.hash;

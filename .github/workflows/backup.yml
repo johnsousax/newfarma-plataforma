@@ -1,0 +1,128 @@
+# Backup diário cifrado, com restauração de PROVA antes de guardar, e cópia fora do Supabase/Vercel.
+# Configuração (Settings › Secrets and variables › Actions): veja docs/BACKUP-E-RESTAURACAO.md
+#   secrets.BACKUP_DATABASE_URL     conexão direta (porta 5432) com usuário de leitura/migração + ?schema=newfarma
+#   secrets.DATABASE_CA_CERT        CA do Supabase (verifica o servidor)
+#   vars.BACKUP_AGE_RECIPIENT       chave PÚBLICA age (age1...) — a privada fica só com o dono, fora do GitHub
+#   secrets.BACKUP_S3_*             (opcional) bucket externo S3-compatível (Cloudflare R2, Backblaze B2, AWS)
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '30 6 * * *' # 03:30 em Brasília, todo dia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-banco
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: producao
+    services:
+      restauracao:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: prova-de-restauracao
+          POSTGRES_DB: restauracao
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: plataforma
+    env:
+      ARQ: newfarma-${{ github.run_id }}.dump
+      TEM_BUCKET: ${{ secrets.BACKUP_S3_BUCKET != '' && 'sim' || 'nao' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plataforma/package-lock.json
+
+      - name: Dependências (sem scripts de instalação)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Cliente PostgreSQL 17 e age
+        working-directory: .
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Conferir configuração
+        env:
+          URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AGE: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          test -n "$URL" || { echo "::error::Defina o secret BACKUP_DATABASE_URL"; exit 1; }
+          [[ "$AGE" == age1* ]] || { echo "::error::Defina a variável BACKUP_AGE_RECIPIENT com a chave PÚBLICA age (age1...)"; exit 1; }
+
+      - name: Backup consistente (snapshot) + manifesto
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+        run: node scripts/backup.mjs "$ARQ"
+
+      - name: Restauração de prova em banco descartável
+        env:
+          PGPASSWORD: prova-de-restauracao
+        run: |
+          pg_restore --no-owner --no-privileges --exit-on-error -h localhost -p 5433 -U postgres -d restauracao "$ARQ"
+          SCHEMA=$(node -p "require('./$ARQ.manifesto.json').schema")
+          node scripts/conferir-restauracao.mjs "postgresql://postgres:prova-de-restauracao@localhost:5433/restauracao?schema=$SCHEMA" "$ARQ.manifesto.json"
+
+      - name: Cifrar (age, chave pública)
+        env:
+          AGE: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          age -r "$AGE" -o "$ARQ.age" "$ARQ"
+          shred -u "$ARQ"
+          sha256sum "$ARQ.age" > "$ARQ.age.sha256"
+          ls -la "$ARQ".*
+
+      - name: Cópia externa (bucket S3-compatível)
+        if: ${{ env.TEM_BUCKET == 'sim' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.BACKUP_S3_REGION || 'auto' }}
+          ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          DESTINO="s3://$BUCKET/newfarma/$(date -u +%Y/%m)/"
+          for f in "$ARQ.age" "$ARQ.age.sha256" "$ARQ.manifesto.json"; do
+            aws s3 cp "$f" "$DESTINO" ${ENDPOINT:+--endpoint-url "$ENDPOINT"} --only-show-errors
+          done
+          echo "Enviado para $DESTINO"
+
+      - name: Guardar no GitHub (30 dias)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-${{ github.run_id }}
+          path: |
+            plataforma/${{ env.ARQ }}.age
+            plataforma/${{ env.ARQ }}.age.sha256
+            plataforma/${{ env.ARQ }}.manifesto.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Resumo
+        run: |
+          {
+            echo "### Backup do banco"
+            node -e "const m=require('./$ARQ.manifesto.json');const l=Object.values(m.contagens).reduce((a,b)=>a+b,0);console.log('- Tabelas: '+Object.keys(m.contagens).length+' · linhas: '+l+' · auditoria até #'+(m.ultimaAuditoria?.seq??0));console.log('- Migrações: '+m.migracoes.length+' · PostgreSQL '+m.versaoServidor);console.log('- Arquivo: '+m.arquivo.bytes+' bytes · sha256 '+m.arquivo.sha256.slice(0,16)+'…')"
+            echo "- ✅ Restauração de prova conferida antes de guardar"
+          } >> "$GITHUB_STEP_SUMMARY"

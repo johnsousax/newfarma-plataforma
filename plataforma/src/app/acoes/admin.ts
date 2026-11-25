@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/server/db';
 import { executar, ErroNegocio } from '@/server/erros';
-import { exigirPermissao, ipAtual, lojaDoUsuario } from '@/server/auth';
+import { exigirPermissao, exigirPermissaoSensivel, exigirReautenticacao, ipAtual, lojaDoUsuario } from '@/server/auth';
+import { temPermissao } from '@/server/permissoes';
 import { auditar } from '@/server/auditoria';
 import { avancarStatus, cancelarPedido } from '@/server/pedidos';
 import { avaliarReceita } from '@/server/receitas';
@@ -36,7 +37,8 @@ export async function avancarPedido(pedidoId: string, status: string) {
 
 export async function cancelarPedidoAdmin(pedidoId: string, motivo: string) {
   return executar(async () => {
-    const u = await exigirPermissao('pedidos');
+    await exigirPermissao('pedidos');
+    const u = await exigirPermissaoSensivel('cancelarPedido');
     const m = z.string().trim().min(5, 'Informe o motivo do cancelamento').max(200).parse(motivo);
     await cancelarPedido(uuid.parse(pedidoId), m, { usuario: u }, await ipAtual());
     refresh();
@@ -91,6 +93,13 @@ export async function salvarProduto(_: unknown, form: FormData) {
     }
     if (d.precoDe && d.precoDe <= d.preco) throw new ErroNegocio('O preço "de" deve ser maior que o preço de venda.');
     const id = form.get('id') ? uuid.parse(form.get('id')) : null;
+    // Preço, preço "de", PMC e custo: permissão própria + identidade confirmada (fraude de preço)
+    const anteriorPrecos = id ? await db.produto.findUnique({ where: { id }, select: { preco: true, precoDe: true, pmc: true, custo: true } }) : null;
+    const mexeuPreco = !anteriorPrecos || anteriorPrecos.preco !== d.preco || anteriorPrecos.precoDe !== d.precoDe || anteriorPrecos.pmc !== d.pmc || anteriorPrecos.custo !== d.custo;
+    if (mexeuPreco) {
+      if (!(await temPermissao(u.papel, 'precos'))) throw new ErroNegocio('Seu cargo não pode alterar preços. Peça ao gerente.', 403);
+      await exigirReautenticacao();
+    }
     const marca = (await db.marca.findFirst({ where: { nome: { equals: d.marcaNome, mode: 'insensitive' } } }))
       ?? (await db.marca.create({ data: { nome: d.marcaNome, slug: `${slugificar(d.marcaNome)}-${Date.now().toString(36).slice(-4)}` } }));
     const categoria = await db.categoria.findUniqueOrThrow({ where: { id: d.categoriaId } });
@@ -163,7 +172,8 @@ export async function entradaEstoque(_: unknown, form: FormData) {
 
 export async function ajustarLote(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('estoque');
+    await exigirPermissao('estoque');
+    const u = await exigirPermissaoSensivel('ajusteEstoque');
     const d = z.object({ loteId: uuid, tipo: z.enum(['AJUSTE_POSITIVO', 'AJUSTE_NEGATIVO', 'PERDA']), quantidade: z.coerce.number().int().min(1).max(100000), motivo: z.string().trim().min(5, 'Descreva o motivo').max(200) }).parse(campos(form));
     await db.$transaction(async (tx) => {
       const [l] = await tx.$queryRaw<{ id: string; produtoId: string; lojaId: string; quantidade: number; reservado: number }[]>`SELECT id, "produtoId", "lojaId", quantidade, reservado FROM "Lote" WHERE id = ${d.loteId} FOR UPDATE`;
@@ -341,7 +351,7 @@ export async function gerarBannerIA(briefing: unknown) {
   return executar(async () => {
     const u = await exigirPermissao('marketing');
     const { limitarTaxa } = await import('@/server/auth');
-    limitarTaxa(`design:${u.id}`, 12, 60 * 60_000);
+    await limitarTaxa(`design:${u.id}`, 12, 60 * 60_000);
     const b = z.object({
       titulo: z.string().trim().min(3).max(80), subtitulo: z.string().max(160).optional(), cta: z.string().trim().min(2).max(30),
       oferta: z.string().max(60).optional(), tema: z.string().max(200).optional(), estilo: z.string().max(200).optional(),
@@ -393,7 +403,8 @@ export async function abrirCaixaAcao(_: unknown, form: FormData) {
 
 export async function movimentarCaixaAcao(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('pdv');
+    await exigirPermissao('pdv');
+    const u = await exigirPermissaoSensivel('sangria');
     await movimentarCaixa(u, z.enum(['SANGRIA', 'SUPRIMENTO']).parse(form.get('tipo')), reais.parse(form.get('valor')), String(form.get('descricao') ?? '').slice(0, 100));
     refresh();
   }, 'Movimento registrado');
@@ -430,6 +441,9 @@ export async function finalizarVendaPdv(dados: unknown) {
       metodo: z.enum(MetodoPagamento), valorRecebido: z.number().int().min(0).optional(),
       cpf: z.string().transform((s) => s.replace(/\D/g, '')).optional(), receitaConferida: z.boolean().optional(), registroPrescritor: z.string().max(30).optional(),
     }).parse(dados);
+    // Controlado (Portaria 344/98) no balcão: identidade do farmacêutico confirmada
+    const controlados = await db.produto.count({ where: { id: { in: d.itens.map((i) => i.produtoId) }, classificacao: 'CONTROLADO' } });
+    if (controlados) await exigirReautenticacao();
     const r = await venderBalcao(u, { ...d, cpf: d.cpf || undefined });
     let nota: string | null = null;
     const { configuracoes } = await import('@/server/configuracoes');
@@ -446,7 +460,7 @@ export async function finalizarVendaPdv(dados: unknown) {
 
 export async function marcarTransmitidoSngpc(ids: string[]) {
   return executar(async () => {
-    const u = await exigirPermissao('anvisa');
+    const u = await exigirPermissaoSensivel('anvisa');
     if (u.papel !== 'FARMACEUTICO' && u.papel !== 'ADMIN') throw new ErroNegocio('Somente o farmacêutico responsável transmite ao SNGPC.');
     const lista = z.array(uuid).max(500).parse(ids);
     await db.escrituracao.updateMany({ where: { id: { in: lista } }, data: { transmitidoSngpc: true } });
@@ -465,7 +479,7 @@ export async function salvarMembroEquipe(_: unknown, form: FormData) {
   }).safeParse(campos(form));
   if (!p.success) return errosZod(p.error);
   return executar(async () => {
-    const u = await exigirPermissao('equipe');
+    const u = await exigirPermissaoSensivel('equipe');
     const d = p.data;
     if (d.papel === 'FARMACEUTICO' && !/^CRF-[A-Z]{2}\s?\d{3,7}$/i.test(d.crf ?? '')) throw new ErroNegocio('Farmacêutico exige CRF válido (ex.: CRF-MA 12345).');
     const id = form.get('id') ? uuid.parse(form.get('id')) : null;
@@ -486,7 +500,7 @@ export async function salvarMembroEquipe(_: unknown, form: FormData) {
 
 export async function alternarAtivoUsuario(id: string) {
   return executar(async () => {
-    const u = await exigirPermissao('equipe');
+    const u = await exigirPermissaoSensivel('equipe');
     if (id === u.id) throw new ErroNegocio('Você não pode desativar a si mesmo.');
     const alvo = await db.usuario.findUniqueOrThrow({ where: { id: uuid.parse(id) } });
     await db.usuario.update({ where: { id: alvo.id }, data: { ativo: !alvo.ativo } });
@@ -498,7 +512,7 @@ export async function alternarAtivoUsuario(id: string) {
 
 export async function salvarLoja(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('lojas');
+    const u = await exigirPermissaoSensivel('lojas');
     const d = z.object({
       id: uuid, nome: z.string().trim().min(3).max(80), cnpj: z.string().trim().min(14).max(20),
       cep: z.string().transform((s) => s.replace(/\D/g, '')).refine((s) => s.length === 8, 'CEP inválido'),
@@ -564,7 +578,7 @@ export async function tornarFotoPrincipal(id: string) {
 
 export async function salvarChaveAnthropic(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('lojas');
+    const u = await exigirPermissaoSensivel('lojas');
     const { INTEGRACOES, salvarSegredo } = await import('@/server/integracoes');
     const { testarChave } = await import('@/server/assistente/ia');
     const chave = String(form.get('chave') ?? '').trim();
@@ -579,7 +593,7 @@ export async function salvarChaveAnthropic(_: unknown, form: FormData) {
 
 export async function removerChaveAnthropic() {
   return executar(async () => {
-    const u = await exigirPermissao('lojas');
+    const u = await exigirPermissaoSensivel('lojas');
     const { removerSegredo } = await import('@/server/integracoes');
     await removerSegredo('ANTHROPIC_API_KEY', u.id);
     refresh();
@@ -590,7 +604,7 @@ export async function removerChaveAnthropic() {
 
 export async function salvarPermissoesAcao(matriz: Record<string, string[]>) {
   return executar(async () => {
-    const u = await exigirPermissao('configuracoes');
+    const u = await exigirPermissaoSensivel('configuracoes');
     const { salvarMatriz } = await import('@/server/permissoes');
     await salvarMatriz(z.record(z.string(), z.array(z.string())).parse(matriz), u.id);
     refresh();
@@ -599,18 +613,21 @@ export async function salvarPermissoesAcao(matriz: Record<string, string[]>) {
 
 export async function restaurarPermissoesAcao() {
   return executar(async () => {
-    const u = await exigirPermissao('configuracoes');
+    const u = await exigirPermissaoSensivel('configuracoes');
     const { restaurarPadrao } = await import('@/server/permissoes');
     await restaurarPadrao(u.id);
     refresh();
   }, 'Permissões padrão restauradas.');
 }
 
+/** O link do app do entregador vale 90 dias (renovado pelo painel). */
+const validadeLinkMotoboy = () => new Date(Date.now() + 90 * 86_400_000);
+
 const centavos = (v: FormDataEntryValue | null) => Math.round(Number(String(v ?? '0').replace(/\./g, '').replace(',', '.')) * 100) || 0;
 
 export async function salvarConfiguracaoAcao(grupo: string, _: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao(grupo === 'entrega' ? 'lojas' : 'configuracoes');
+    const u = await exigirPermissaoSensivel(grupo === 'entrega' ? 'lojas' : 'configuracoes');
     const { salvarConfiguracao, SCHEMAS } = await import('@/server/configuracoes');
     if (!(grupo in SCHEMAS)) throw new ErroNegocio('Grupo de configuração inválido.');
     const c = campos(form);
@@ -692,7 +709,7 @@ export async function salvarMotoboyAcao(_: unknown, form: FormData) {
     const { novoToken } = await import('@/server/entregas');
     const id = form.get('id') ? uuid.parse(form.get('id')) : null;
     const dados = { nome: p.data.nome, telefone: p.data.telefone, veiculo: p.data.veiculo || null, placa: p.data.placa?.toUpperCase() || null, taxaPorEntrega: centavos(p.data.taxaPorEntrega), ativo: form.get('inativo') !== 'on' };
-    const m = id ? await db.motoboy.update({ where: { id }, data: dados }) : await db.motoboy.create({ data: { ...dados, token: novoToken() } });
+    const m = id ? await db.motoboy.update({ where: { id }, data: dados }) : await db.motoboy.create({ data: { ...dados, token: novoToken(), tokenExpiraEm: validadeLinkMotoboy() } });
     await auditar(id ? 'motoboy.editado' : 'motoboy.criado', { usuarioId: u.id, alvo: m.id });
     refresh();
   }, 'Motoboy salvo');
@@ -702,7 +719,7 @@ export async function novoLinkMotoboyAcao(id: string) {
   return executar(async () => {
     const u = await exigirPermissao('entregas');
     const { novoToken } = await import('@/server/entregas');
-    await db.motoboy.update({ where: { id: uuid.parse(id) }, data: { token: novoToken() } });
+    await db.motoboy.update({ where: { id: uuid.parse(id) }, data: { token: novoToken(), tokenExpiraEm: validadeLinkMotoboy() } });
     await auditar('motoboy.link_renovado', { usuarioId: u.id, alvo: id });
     refresh();
   }, 'Novo link gerado. O link antigo parou de funcionar.');
@@ -732,7 +749,8 @@ export async function gerarNotaAcao(pedidoId: string) {
 
 export async function cancelarNotaAcao(id: string, justificativa?: string) {
   return executar(async () => {
-    const u = await exigirPermissao('notas');
+    await exigirPermissao('notas');
+    const u = await exigirPermissaoSensivel('cancelarNota');
     const { cancelarNota } = await import('@/server/fiscal/nfce');
     await cancelarNota(uuid.parse(id), justificativa ?? '', u.id);
     refresh();
@@ -747,7 +765,7 @@ export async function assistenteComprasAcao(form: FormData) {
   return executar(async () => {
     const u = await exigirPermissao('compras');
     const { limitarTaxa } = await import('@/server/auth');
-    limitarTaxa(`compras-ia:${u.id}`, 40, 60 * 60_000);
+    await limitarTaxa(`compras-ia:${u.id}`, 40, 60 * 60_000);
     const texto = String(form.get('texto') ?? '').slice(0, 4000);
     const historico = z.array(z.object({ papel: z.enum(['usuario', 'assistente']), texto: z.string().max(8000) })).max(30).parse(JSON.parse(String(form.get('historico') || '[]')));
     const rascunho = form.get('rascunho') ? JSON.parse(String(form.get('rascunho'))) : null;
@@ -797,7 +815,7 @@ export async function responderWhatsAcao(alvo: { conversaId?: string; numero?: s
   return executar(async () => {
     const u = await exigirPermissao('atendimento');
     const { limitarTaxa } = await import('@/server/auth');
-    limitarTaxa(`whats:${u.id}`, 120, 60_000);
+    await limitarTaxa(`whats:${u.id}`, 120, 60_000);
     const { responder } = await import('@/server/whatsapp/conversas');
     return responder(u.id, { conversaId: alvo.conversaId ? uuid.parse(alvo.conversaId) : undefined, numero: alvo.numero ? z.string().max(20).parse(alvo.numero) : undefined }, z.string().parse(texto));
   });
@@ -805,7 +823,7 @@ export async function responderWhatsAcao(alvo: { conversaId?: string; numero?: s
 
 export async function conectarWhatsAcao() {
   return executar(async () => {
-    const u = await exigirPermissao('configuracoes');
+    const u = await exigirPermissaoSensivel('configuracoes');
     const { conectar } = await import('@/server/whatsapp/evolution');
     const r = await conectar(u.id);
     await auditar('whatsapp.conectar', { usuarioId: u.id });
@@ -815,7 +833,7 @@ export async function conectarWhatsAcao() {
 
 export async function desconectarWhatsAcao() {
   return executar(async () => {
-    const u = await exigirPermissao('configuracoes');
+    const u = await exigirPermissaoSensivel('configuracoes');
     const { desconectar } = await import('@/server/whatsapp/evolution');
     await desconectar();
     await auditar('whatsapp.desconectar', { usuarioId: u.id });
@@ -825,7 +843,7 @@ export async function desconectarWhatsAcao() {
 
 export async function salvarEvolutionAcao(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('configuracoes');
+    const u = await exigirPermissaoSensivel('configuracoes');
     const { salvarSegredo, INTEGRACOES } = await import('@/server/integracoes');
     const url = String(form.get('url') ?? '').trim().replace(/\/+$/, '');
     const chave = String(form.get('chave') ?? '').trim();
@@ -846,7 +864,7 @@ const uuidOpc = (v: FormDataEntryValue | null) => (v ? uuid.parse(String(v)) : n
 
 export async function salvarLancamentoAcao(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('financeiro');
+    const u = await exigirPermissaoSensivel('financeiro');
     const f = await import('@/server/financeiro');
     const c = campos(form);
     const tipo = z.enum(['RECEITA', 'DESPESA']).parse(c.tipo);
@@ -865,7 +883,7 @@ export async function salvarLancamentoAcao(_: unknown, form: FormData) {
 
 export async function baixarLancamentoAcao(id: string, _: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('financeiro');
+    const u = await exigirPermissaoSensivel('financeiro');
     const { baixarLancamento } = await import('@/server/financeiro');
     await baixarLancamento(uuid.parse(id), { pagoEm: dataBR(form.get('pagoEm')), valorPago: centavos(form.get('valorPago')), contaId: uuidOpc(form.get('contaId')), formaPagamento: String(form.get('formaPagamento') || '') || null }, u.id);
     refresh();
@@ -873,16 +891,16 @@ export async function baixarLancamentoAcao(id: string, _: unknown, form: FormDat
 }
 
 export async function reabrirLancamentoAcao(id: string) {
-  return executar(async () => { const u = await exigirPermissao('financeiro'); const f = await import('@/server/financeiro'); await f.reabrirLancamento(uuid.parse(id), u.id); refresh(); }, 'Lançamento reaberto');
+  return executar(async () => { const u = await exigirPermissaoSensivel('financeiro'); const f = await import('@/server/financeiro'); await f.reabrirLancamento(uuid.parse(id), u.id); refresh(); }, 'Lançamento reaberto');
 }
 
 export async function cancelarLancamentoAcao(id: string) {
-  return executar(async () => { const u = await exigirPermissao('financeiro'); const f = await import('@/server/financeiro'); await f.cancelarLancamento(uuid.parse(id), u.id); refresh(); }, 'Lançamento cancelado');
+  return executar(async () => { const u = await exigirPermissaoSensivel('financeiro'); const f = await import('@/server/financeiro'); await f.cancelarLancamento(uuid.parse(id), u.id); refresh(); }, 'Lançamento cancelado');
 }
 
 export async function salvarContaFinanceiraAcao(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('financeiro');
+    const u = await exigirPermissaoSensivel('financeiro');
     const c = campos(form);
     const dados = { nome: z.string().trim().min(2).max(60).parse(c.nome), tipo: z.enum(['CAIXA', 'BANCO', 'CARTEIRA']).parse(c.tipo), saldoInicial: centavos(form.get('saldoInicial')), ativa: form.get('inativa') !== 'on' };
     const id = uuidOpc(form.get('id'));
@@ -894,7 +912,7 @@ export async function salvarContaFinanceiraAcao(_: unknown, form: FormData) {
 
 export async function salvarCategoriaFinanceiraAcao(_: unknown, form: FormData) {
   return executar(async () => {
-    await exigirPermissao('financeiro');
+    await exigirPermissaoSensivel('financeiro');
     const { GRUPOS } = await import('@/server/financeiro');
     const c = campos(form);
     const dados = { nome: z.string().trim().min(2).max(60).parse(c.nome), tipo: z.enum(['RECEITA', 'DESPESA']).parse(c.tipo), grupo: z.string().refine((g) => g in GRUPOS).parse(c.grupo) };
@@ -905,7 +923,7 @@ export async function salvarCategoriaFinanceiraAcao(_: unknown, form: FormData) 
 
 export async function gerarFolhaAcao(_: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('financeiro');
+    const u = await exigirPermissaoSensivel('financeiro');
     const { gerarFolha } = await import('@/server/financeiro');
     const n = await gerarFolha(String(form.get('mes') ?? ''), u.id);
     refresh();
@@ -915,7 +933,7 @@ export async function gerarFolhaAcao(_: unknown, form: FormData) {
 
 export async function gerarRepassesAcao(de: string, ate: string) {
   return executar(async () => {
-    const u = await exigirPermissao('financeiro');
+    const u = await exigirPermissaoSensivel('financeiro');
     const { gerarRepasses } = await import('@/server/financeiro');
     const n = await gerarRepasses(new Date(`${de}T00:00:00-03:00`), new Date(new Date(`${ate}T00:00:00-03:00`).getTime() + 86_400_000), u.id);
     refresh();
@@ -934,7 +952,7 @@ export async function salvarFuncionarioAcao(_: unknown, form: FormData) {
   }).safeParse(campos(form));
   if (!p.success) return errosZod(p.error);
   const r = await executar(async () => {
-    const u = await exigirPermissao('funcionarios');
+    const u = await exigirPermissaoSensivel('funcionarios');
     const { cifrar } = await import('@/server/cripto');
     const { cpfValido } = await import('@/lib/texto');
     const cpf = String(form.get('cpf') ?? '').replace(/\D/g, '');
@@ -967,7 +985,7 @@ export async function salvarFuncionarioAcao(_: unknown, form: FormData) {
 
 export async function desligarFuncionarioAcao(id: string, data?: string) {
   return executar(async () => {
-    const u = await exigirPermissao('funcionarios');
+    const u = await exigirPermissaoSensivel('funcionarios');
     const quando = data && /^\d{4}-\d{2}-\d{2}$/.test(data) ? new Date(`${data}T12:00:00-03:00`) : new Date();
     const f = await db.funcionario.update({ where: { id: uuid.parse(id) }, data: { ativo: false, demissao: quando } });
     if (f.usuarioId) { await db.usuario.update({ where: { id: f.usuarioId }, data: { ativo: false } }); await db.sessao.deleteMany({ where: { usuarioId: f.usuarioId } }); }
@@ -978,7 +996,7 @@ export async function desligarFuncionarioAcao(id: string, data?: string) {
 
 export async function reativarFuncionarioAcao(id: string) {
   return executar(async () => {
-    const u = await exigirPermissao('funcionarios');
+    const u = await exigirPermissaoSensivel('funcionarios');
     await db.funcionario.update({ where: { id: uuid.parse(id) }, data: { ativo: true, demissao: null } });
     await auditar('funcionario.reativado', { usuarioId: u.id, alvo: id });
     refresh();
@@ -987,7 +1005,7 @@ export async function reativarFuncionarioAcao(id: string) {
 
 export async function salvarOcorrenciaAcao(funcionarioId: string, _: unknown, form: FormData) {
   return executar(async () => {
-    const u = await exigirPermissao('funcionarios');
+    const u = await exigirPermissaoSensivel('funcionarios');
     const { TIPOS_OCORRENCIA } = await import('@/server/funcionarios');
     const tipo = z.string().refine((t) => t in TIPOS_OCORRENCIA, 'Tipo inválido').parse(form.get('tipo'));
     const inicio = dataBR(form.get('inicio'));
@@ -1001,7 +1019,7 @@ export async function salvarOcorrenciaAcao(funcionarioId: string, _: unknown, fo
 
 export async function excluirOcorrenciaAcao(id: string) {
   return executar(async () => {
-    const u = await exigirPermissao('funcionarios');
+    const u = await exigirPermissaoSensivel('funcionarios');
     await db.ocorrenciaFuncionario.delete({ where: { id: uuid.parse(id) } });
     await auditar('funcionario.ocorrencia_excluida', { usuarioId: u.id, alvo: id });
     refresh();

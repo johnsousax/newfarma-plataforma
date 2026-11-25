@@ -15,6 +15,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 120_000,
-    env: { VITEST: '1' },
+    // 2FA obrigatório da equipe fica desligado por padrão nos testes; tests/seguranca.test.ts liga e testa
+    env: { VITEST: '1', EXIGIR_2FA_EQUIPE: '0' },
   },
 });

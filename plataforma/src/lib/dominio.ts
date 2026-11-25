@@ -83,6 +83,13 @@ export const PERMISSOES = {
   lojas: ['ADMIN'],
   configuracoes: ['ADMIN'],
   auditoria: ['ADMIN'],
+  // Permissões finas (ações de maior risco de fraude interna). Todas exigem também confirmar a identidade.
+  precos: ['GERENTE', 'ADMIN'],
+  ajusteEstoque: ['FARMACEUTICO', 'GERENTE', 'ADMIN'],
+  cancelarPedido: ['FARMACEUTICO', 'GERENTE', 'ADMIN'],
+  cancelarNota: ['GERENTE', 'ADMIN'],
+  sangria: ['ATENDENTE', 'FARMACEUTICO', 'GERENTE', 'ADMIN'],
+  exportar: ['GERENTE', 'ADMIN'],
 } as const satisfies Record<string, Papel[]>;
 
 export type Permissao = keyof typeof PERMISSOES;
@@ -111,7 +118,23 @@ export const DESCRICAO_PERMISSAO: Record<Permissao, string> = {
   lojas: 'Dados da loja, entregas e integrações',
   configuracoes: 'Configurações gerais e permissões',
   auditoria: 'Trilha de auditoria',
+  precos: 'Alterar preço, preço "de", PMC e custo (ação protegida)',
+  ajusteEstoque: 'Ajustes, perdas e baixas manuais de estoque (ação protegida)',
+  cancelarPedido: 'Cancelar pedidos e vendas (ação protegida)',
+  cancelarNota: 'Cancelar notas fiscais (ação protegida)',
+  sangria: 'Sangria e suprimento do caixa (ação protegida)',
+  exportar: 'Exportar dados: relatórios em CSV e arquivo do SNGPC',
 };
+
+/**
+ * Ações PROTEGIDAS: além da permissão, exigem identidade confirmada nos últimos 15 minutos
+ * (código do autenticador). Lista exibida em Cargos e permissões.
+ */
+export const ACOES_PROTEGIDAS = [
+  'Alterar preços e custos', 'Ajustar, dar perda ou baixar estoque', 'Cancelar pedido ou venda', 'Cancelar nota fiscal',
+  'Sangria e suprimento', 'Venda de controlado no balcão', 'Marcar transmissão ao SNGPC', 'Todo o Financeiro',
+  'Cadastro e desligamento de funcionários', 'Equipe, cargos e permissões', 'Integrações e chaves de API', 'Dados da loja e configurações',
+] as const;
 
 /** Verificação com a matriz padrão (uso em testes e fora de requisição). No servidor use temPermissao(). */
 /**

@@ -1,12 +1,11 @@
 import { connection } from 'next/server';
-import { usuarioAtual } from '@/server/auth';
-import { temPermissao } from '@/server/permissoes';
+import { usuarioDaApi } from '@/server/auth';
 import { midiaDa } from '@/server/whatsapp/conversas';
 
 export async function GET(_: Request, ctx: { params: Promise<{ id: string }> }) {
   await connection();
-  const u = await usuarioAtual();
-  if (!u || !(await temPermissao(u.papel, 'atendimento'))) return new Response('Sem permissão', { status: 403 });
+  const { negado } = await usuarioDaApi('atendimento');
+  if (negado) return negado;
   const { id } = await ctx.params;
   const m = /^[0-9a-f-]{36}$/.test(id) ? await midiaDa(id) : null;
   if (!m) return new Response('Não encontrado', { status: 404 });

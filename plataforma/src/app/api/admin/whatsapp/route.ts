@@ -1,13 +1,12 @@
 import { connection } from 'next/server';
-import { usuarioAtual } from '@/server/auth';
-import { temPermissao } from '@/server/permissoes';
+import { usuarioDaApi } from '@/server/auth';
 import { listarConversas, mensagensDe, marcarLida } from '@/server/whatsapp/conversas';
 
 /** Atualização da tela do WhatsApp (lista e mensagens novas), consultada a cada poucos segundos. */
 export async function GET(req: Request) {
   await connection();
-  const u = await usuarioAtual();
-  if (!u || !(await temPermissao(u.papel, 'atendimento'))) return Response.json({ erro: 'Sem permissão' }, { status: 403 });
+  const { negado } = await usuarioDaApi('atendimento');
+  if (negado) return negado;
   const q = new URL(req.url).searchParams;
   const conversa = q.get('conversa');
   const desde = q.get('desde');

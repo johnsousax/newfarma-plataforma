@@ -28,7 +28,7 @@ export async function alterarQuantidade(produtoId: string, quantidade: number) {
 
 export async function aplicarCupom(_: unknown, form: FormData) {
   return executar(async () => {
-    limitarTaxa(`cupom:${await ipAtual()}`, 15, 10 * 60_000);
+    await limitarTaxa(`cupom:${await ipAtual()}`, 15, 10 * 60_000);
     const codigo = z.string().trim().min(3).max(30).parse(String(form.get('codigo') ?? '')).toUpperCase();
     const c = await garantirCarrinho();
     const u = await usuarioAtual();
@@ -51,7 +51,7 @@ export async function removerCupom() {
 /** Cotação de frete usada na página do produto e no carrinho. */
 export async function cotarFrete(cep: string, produtoId?: string) {
   return executar(async () => {
-    limitarTaxa(`frete:${await ipAtual()}`, 60, 60_000);
+    await limitarTaxa(`frete:${await ipAtual()}`, 60, 60_000);
     const limpo = cep.replace(/\D/g, '');
     if (!cepValido(limpo)) throw new ErroNegocio('Digite um CEP válido com 8 dígitos.');
     let itens: { produtoId: string; quantidade: number }[];

@@ -229,7 +229,7 @@ async function main() {
   }
   await db.loja.update({ where: { id: matriz.id }, data: { latitude: -2.4935, longitude: -44.2465 } }); // Sol e Mar (aproximado)
   for (const [nome, telefone, veiculo, placa] of [['Rafael Entregas', '98988880001', 'Moto Honda CG 160', 'ABC1D23'], ['Juliana Motogirl', '98988880002', 'Moto Yamaha Factor', 'EFG4H56']] as const) {
-    await db.motoboy.create({ data: { nome, telefone, veiculo, placa, taxaPorEntrega: 500, token: crypto.randomBytes(18).toString('base64url') } });
+    await db.motoboy.create({ data: { nome, telefone, veiculo, placa, taxaPorEntrega: 500, token: crypto.randomBytes(18).toString('base64url'), tokenExpiraEm: new Date(Date.now() + 90 * 86_400_000) } });
   }
   const paulista = matriz;
 

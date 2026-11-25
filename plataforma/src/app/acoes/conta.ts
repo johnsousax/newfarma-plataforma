@@ -19,12 +19,30 @@ const destinoSeguro = (v: unknown, padrao: string) => {
 export async function entrarAcao(_: unknown, form: FormData) {
   const r = await executar(async () => {
     const email = z.string().email('E-mail inválido').parse(String(form.get('email') ?? '').trim());
-    const u = await entrar(email, String(form.get('senha') ?? ''));
-    await mesclarCarrinhoVisitante(u.id);
-    return u.papel;
+    const { usuario, precisaSegundoFator } = await entrar(email, String(form.get('senha') ?? ''));
+    if (!precisaSegundoFator) await mesclarCarrinhoVisitante(usuario.id);
+    return { papel: usuario.papel, precisaSegundoFator };
   });
   if (!r.ok) return r;
-  redirect(destinoSeguro(form.get('voltar'), EQUIPE.includes(r.dados!) ? '/admin' : '/conta'));
+  const voltar = String(form.get('voltar') ?? '');
+  if (r.dados!.precisaSegundoFator) redirect(`/entrar/verificacao${voltar ? `?voltar=${encodeURIComponent(destinoSeguro(voltar, ''))}` : ''}`);
+  redirect(destinoSeguro(voltar, EQUIPE.includes(r.dados!.papel) ? '/admin' : '/conta'));
+}
+
+/** Segunda etapa do login: código do app autenticador ou código de recuperação. */
+export async function verificarSegundoFatorAcao(_: unknown, form: FormData) {
+  const r = await executar(async () => {
+    const { concluirSegundoFator, usuarioAtual } = await import('@/server/auth');
+    const res = await concluirSegundoFator(String(form.get('codigo') ?? ''));
+    const u = await usuarioAtual();
+    if (u) await mesclarCarrinhoVisitante(u.id);
+    return res;
+  });
+  if (!r.ok) return r;
+  const padrao = EQUIPE.includes(r.dados!.papel) ? '/admin' : '/conta';
+  // Usou código de recuperação: leva à tela de segurança para gerar novos se estiverem acabando
+  if (r.dados!.restantesRecuperacao !== null) redirect(`/conta/seguranca?recuperacao=${r.dados!.restantesRecuperacao}`);
+  redirect(destinoSeguro(form.get('voltar'), padrao));
 }
 
 const cadastroSchema = z.object({
@@ -46,7 +64,7 @@ export async function cadastrarAcao(_: unknown, form: FormData) {
     return { ok: false as const, erro: 'Confira os campos destacados.', campos };
   }
   const r = await executar(async () => {
-    limitarTaxa(`cadastro:${await ipAtual()}`, 10, 60 * 60_000);
+    await limitarTaxa(`cadastro:${await ipAtual()}`, 10, 60 * 60_000);
     validarSenhaForte(p.data.senha);
     const cpfHash = indiceCpf(p.data.cpf);
     if (await db.usuario.findFirst({ where: { OR: [{ email: p.data.email }, { cpfHash }] } })) throw new ErroNegocio('Já existe uma conta com este e-mail ou CPF.');
@@ -239,7 +257,7 @@ export async function removerLembrete(id: string) {
 export async function pedirRedefinicaoSenha(_: unknown, form: FormData) {
   return executar(async () => {
     const ip = await ipAtual();
-    limitarTaxa(`esqueci:${ip}`, 5, 60 * 60_000);
+    await limitarTaxa(`esqueci:${ip}`, 5, 60 * 60_000);
     const email = z.string().trim().toLowerCase().email('E-mail inválido').parse(form.get('email'));
     const u = await db.usuario.findUnique({ where: { email } });
     if (u?.ativo) {

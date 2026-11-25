@@ -15,7 +15,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "recifrar": "tsx --conditions=react-server scripts/recifrar.ts",
-    "gerar-chave":"node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
+    "gerar-chave": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "next": "16.4.6",
     "pg": "^8.23.1",
     "prisma": "^7.10.1",
+    "qrcode": "1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
@@ -35,6 +36,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "embedded-postgres": "^18.7.0-beta.19",

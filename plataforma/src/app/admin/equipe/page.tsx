@@ -5,6 +5,7 @@ import { paginaAdmin } from '@/server/auth';
 import { Badge, Esqueleto, TituloPagina } from '@/components/ui';
 import { BotaoAcao, FormAcao } from '@/components/admin/Acoes';
 import { salvarMembroEquipe, alternarAtivoUsuario } from '@/app/acoes/admin';
+import { encerrarSessoesDeAcao, redefinir2faDeAcao } from '@/app/acoes/seguranca';
 import Link from 'next/link';
 import { PAPEL, EQUIPE } from '@/lib/dominio';
 import { data } from '@/lib/formato';
@@ -24,19 +25,21 @@ async function Conteudo() {
   await connection();
   const u = await paginaAdmin('equipe');
   const [membros, lojas] = await Promise.all([
-    db.usuario.findMany({ where: { papel: { not: 'CLIENTE' } }, orderBy: [{ ativo: 'desc' }, { nome: 'asc' }], include: { loja: { select: { nome: true } } } }),
+    db.usuario.findMany({ where: { papel: { not: 'CLIENTE' } }, orderBy: [{ ativo: 'desc' }, { nome: 'asc' }], include: { loja: { select: { nome: true } }, _count: { select: { sessoes: { where: { mfaPendente: false, expiraEm: { gt: new Date() } } } } } } }),
     db.loja.findMany({ where: { ativa: true }, orderBy: { nome: 'asc' } }),
   ]);
   return (
     <div className="space-y-6">
       <div className="cartao overflow-x-auto">
         <table className="tabela">
-          <thead><tr><th>Nome</th><th>Papel</th><th>Loja</th><th>CRF</th><th>Desde</th><th /></tr></thead>
+          <thead><tr><th>Nome</th><th>Papel</th><th>Loja</th><th>CRF</th><th>2 etapas</th><th>Sessões</th><th>Desde</th><th /></tr></thead>
           <tbody>{membros.map((m) => (
             <tr key={m.id} className={m.ativo ? '' : 'opacity-50'}>
               <td className="font-medium">{m.nome}<span className="block text-xs text-slate-500">{m.email}</span></td>
               <td><Badge cor={m.papel === 'ADMIN' ? 'zinc' : m.papel === 'FARMACEUTICO' ? 'emerald' : 'slate'}>{PAPEL[m.papel]}</Badge></td>
-              <td>{m.loja?.nome ?? 'Rede'}</td><td>{m.crf ?? '—'}</td><td>{data(m.criadoEm)}</td>
+              <td>{m.loja?.nome ?? 'Rede'}</td><td>{m.crf ?? '—'}</td>
+              <td>{m.totpAtivoEm ? <Badge cor="emerald">Ativa</Badge> : <Badge cor="rose">Pendente</Badge>}</td>
+              <td>{m._count.sessoes}</td><td>{data(m.criadoEm)}</td>
               <td className="text-right">
                 <details className="inline-block text-left">
                   <summary className="cursor-pointer text-sm text-marca-700">Editar</summary>
@@ -48,6 +51,8 @@ async function Conteudo() {
                   </FormAcao>
                 </details>
                 {m.id !== u.id && <span className="ml-3"><BotaoAcao acao={alternarAtivoUsuario.bind(null, m.id)} confirmar={m.ativo ? 'Desativar acesso?' : undefined}>{m.ativo ? 'Desativar' : 'Reativar'}</BotaoAcao></span>}
+                {m.id !== u.id && m._count.sessoes > 0 && <span className="ml-2"><BotaoAcao acao={encerrarSessoesDeAcao.bind(null, m.id)} confirmar="Desconectar esta pessoa de todos os dispositivos?">Desconectar</BotaoAcao></span>}
+                {m.id !== u.id && m.totpAtivoEm && <span className="ml-2"><BotaoAcao variante="perigo" acao={redefinir2faDeAcao.bind(null, m.id)} confirmar="Perdeu o celular? Zera a verificação em duas etapas e desconecta a pessoa.">Redefinir 2 etapas</BotaoAcao></span>}
               </td>
             </tr>
           ))}</tbody>
@@ -67,5 +72,5 @@ async function Conteudo() {
 }
 
 export default function Equipe() {
-  return <><TituloPagina titulo="Equipe e permissões" subtitulo="Acesso por papel (RBAC). Alterar papel encerra as sessões do usuário." /><Suspense fallback={<Esqueleto className="h-96" />}><Conteudo /></Suspense></>;
+  return <><TituloPagina titulo="Equipe e permissões" subtitulo="Acesso por papel (RBAC) com verificação em duas etapas obrigatória. Alterar papel encerra as sessões do usuário." /><Suspense fallback={<Esqueleto className="h-96" />}><Conteudo /></Suspense></>;
 }

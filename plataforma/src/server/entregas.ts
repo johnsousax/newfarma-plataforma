@@ -38,8 +38,13 @@ export async function despachar(operador: UsuarioSessao, pedidoId: string, motob
   return m;
 }
 
-export const motoboyPorToken = (token: string) =>
-  /^[\w-]{20,40}$/.test(token) ? db.motoboy.findUnique({ where: { token } }) : Promise.resolve(null);
+/** Motoboy do link do app do entregador — só se o link estiver dentro da validade (renovável pelo painel). */
+export async function motoboyPorToken(token: string) {
+  if (!/^[\w-]{20,40}$/.test(token)) return null;
+  const m = await db.motoboy.findUnique({ where: { token } });
+  if (!m || (m.tokenExpiraEm && m.tokenExpiraEm < new Date())) return null;
+  return m;
+}
 
 export async function registrarPosicao(token: string, lat: number, lng: number) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new ErroNegocio('Posição inválida.');

@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { db } from '@/server/db';
-import { paginaAdmin } from '@/server/auth';
+import { paginaAdmin, sessaoAtual, JANELA_REAUTENTICACAO_MS } from '@/server/auth';
+import { ModoProtegido } from '@/components/admin/ModoProtegido';
 import { GavetaAdmin } from '@/components/admin/GavetaAdmin';
 import { MenuAdmin, type ItemMenu } from '@/components/admin/MenuAdmin';
 import { sairAcao } from '@/app/acoes/conta';
@@ -38,6 +39,14 @@ const ITENS: (Omit<ItemMenu, 'contador'> & { perm: Permissao })[] = [
   { href: '/admin/integracoes', icone: 'integracoes', rotulo: 'Integrações', grupo: 'Administração', perm: 'lojas' },
   { href: '/admin/auditoria', icone: 'auditoria', rotulo: 'Auditoria', grupo: 'Administração', perm: 'auditoria' },
 ];
+
+async function Protecao() {
+  await connection();
+  const s = await sessaoAtual();
+  if (!s) return null;
+  const ate = s.reautenticadoEm ? s.reautenticadoEm.getTime() + JANELA_REAUTENTICACAO_MS : null;
+  return <ModoProtegido liberadoAte={ate && ate > Date.now() ? ate : null} comTotp={!!s.usuario.totpAtivoEm} />;
+}
 
 async function Lateral() {
   await connection();
@@ -77,8 +86,12 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-8">
           <Suspense fallback={<span className="h-9 w-9 lg:hidden" />}><GavetaAdmin><Suspense><Lateral /></Suspense></GavetaAdmin></Suspense>
-          <span className="text-sm text-slate-500">Painel administrativo</span>
-          <Link href="/" className="text-sm font-semibold text-marca-700 hover:underline">Ver loja ↗</Link>
+          <span className="hidden text-sm text-slate-500 sm:inline">Painel administrativo</span>
+          <div className="flex items-center gap-3">
+            <Suspense><Protecao /></Suspense>
+            <Link href="/conta/seguranca" className="hidden text-sm text-slate-600 hover:underline md:inline">Minha segurança</Link>
+            <Link href="/" className="text-sm font-semibold text-marca-700 hover:underline">Ver loja ↗</Link>
+          </div>
         </header>
         <main className="p-4 sm:p-8">{children}</main>
       </div>

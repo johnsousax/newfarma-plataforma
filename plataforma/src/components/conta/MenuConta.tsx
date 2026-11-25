@@ -14,6 +14,7 @@ const ITENS = [
   ['/conta/favoritos', 'coracao', 'Favoritos'],
   ['/conta/enderecos', 'local', 'Endereços'],
   ['/conta/dados', 'usuario', 'Dados e privacidade'],
+  ['/conta/seguranca', 'cadeado', 'Segurança'],
 ] as const satisfies readonly (readonly [string, import('@/components/icones').NomeIcone, string])[];
 
 export function MenuConta() {

@@ -22,7 +22,7 @@ const checkoutSchema = z.object({
 export async function finalizarPedido(entrada: unknown) {
   const r = await executar(async () => {
     const u = await exigirUsuario();
-    limitarTaxa(`checkout:${u.id}`, 10, 10 * 60_000);
+    await limitarTaxa(`checkout:${u.id}`, 10, 10 * 60_000);
     const d = checkoutSchema.parse(entrada);
     const carrinho = await carrinhoAtual();
     if (!carrinho) throw new ErroNegocio('Seu carrinho está vazio.');
@@ -37,7 +37,7 @@ export async function finalizarPedido(entrada: unknown) {
 export async function pagarAcao(pedidoId: string, dados: unknown) {
   return executar(async () => {
     const u = await exigirUsuario();
-    limitarTaxa(`pagar:${u.id}`, 10, 10 * 60_000);
+    await limitarTaxa(`pagar:${u.id}`, 10, 10 * 60_000);
     const pg = await pagarPedido(u, z.string().uuid().parse(pedidoId), validarDadosPagamento(dados), await ipAtual());
     refresh();
     if (pg.status === 'RECUSADO') throw new ErroNegocio(pg.motivoRecusa ?? 'Pagamento recusado.');
@@ -48,7 +48,7 @@ export async function pagarAcao(pedidoId: string, dados: unknown) {
 export async function enviarReceitaAcao(_: unknown, form: FormData) {
   return executar(async () => {
     const u = await exigirUsuario();
-    limitarTaxa(`receita:${u.id}`, 10, 60 * 60_000);
+    await limitarTaxa(`receita:${u.id}`, 10, 60 * 60_000);
     const arquivo = form.get('arquivo');
     if (!(arquivo instanceof File)) throw new ErroNegocio('Anexe o arquivo da receita.');
     await enviarReceita(u, z.string().uuid().parse(form.get('pedidoId')), arquivo, {

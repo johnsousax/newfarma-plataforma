@@ -6,14 +6,14 @@ const jar = () => (globalThis as unknown as { __jar: Map<string, string> }).__ja
 
 /** Usuário do seed no formato da sessão. */
 export async function usuario(email: string): Promise<UsuarioSessao> {
-  return db.usuario.findUniqueOrThrow({ where: { email }, select: { id: true, nome: true, email: true, papel: true, lojaId: true, crf: true, pontos: true, ativo: true, telefone: true } });
+  return db.usuario.findUniqueOrThrow({ where: { email }, select: { id: true, nome: true, email: true, papel: true, lojaId: true, crf: true, pontos: true, ativo: true, telefone: true, totpAtivoEm: true } });
 }
 
-/** "Loga" o usuário no cookie simulado (para funções que leem a sessão). */
-export async function logar(email: string) {
+/** "Loga" o usuário no cookie simulado (para funções que leem a sessão). `protegido` = identidade recém-confirmada. */
+export async function logar(email: string, opcoes: { protegido?: boolean } = { protegido: true }) {
   const u = await usuario(email);
   const t = tokenAleatorio();
-  await db.sessao.create({ data: { tokenHash: sha256(t), usuarioId: u.id, expiraEm: new Date(Date.now() + 3_600_000) } });
+  await db.sessao.create({ data: { tokenHash: sha256(t), usuarioId: u.id, expiraEm: new Date(Date.now() + 3_600_000), reautenticadoEm: opcoes.protegido ? new Date() : null } });
   jar().clear();
   jar().set('fx_sessao', t);
   return u;

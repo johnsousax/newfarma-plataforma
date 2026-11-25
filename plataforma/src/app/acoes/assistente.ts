@@ -30,7 +30,7 @@ export async function revogarTermoAssistente() {
 export async function perguntarAcao(form: FormData) {
   return executar(async () => {
     const u = await exigirUsuario();
-    limitarTaxa(`assistente:${u.id}`, 6, 60_000);
+    await limitarTaxa(`assistente:${u.id}`, 6, 60_000);
     const arquivo = form.get('foto');
     return perguntar(u, { texto: String(form.get('texto') ?? ''), arquivo: arquivo instanceof File && arquivo.size ? arquivo : null }, await ipAtual());
   });

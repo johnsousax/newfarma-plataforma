@@ -185,6 +185,12 @@ model Usuario {
   aceitaMarketing  Boolean   @default(false)
   tentativasFalhas Int       @default(0)
   bloqueadoAte     DateTime?
+  /// Verificação em duas etapas (TOTP, RFC 6238): segredo cifrado, ativação e último passo usado (anti-reuso)
+  totpSegredoCifrado String?
+  totpAtivoEm        DateTime?
+  totpUltimoPasso    Int?
+  /// Códigos de recuperação de uso único (somente o hash)
+  codigosRecuperacao String[]  @default([])
   ativo            Boolean   @default(true)
   criadoEm         DateTime  @default(now())
   atualizadoEm     DateTime  @updatedAt
@@ -217,9 +223,24 @@ model Sessao {
   expiraEm  DateTime
   ip        String?
   userAgent String?
+  /// Senha conferida, aguardando o código do autenticador (a sessão ainda não vale)
+  mfaPendente     Boolean   @default(false)
+  tentativasMfa   Int       @default(0)
+  /// Última confirmação de identidade (libera ações sensíveis por alguns minutos)
+  reautenticadoEm DateTime?
+  ultimoUsoEm     DateTime  @default(now())
   criadoEm  DateTime @default(now())
 
   @@index([usuarioId])
+}
+
+/// Limite de tentativas compartilhado entre todas as instâncias do servidor (login, cadastro, IA…)
+model LimiteTaxa {
+  chave    String   @id
+  contagem Int
+  expiraEm DateTime
+
+  @@index([expiraEm])
 }
 
 model Endereco {
@@ -950,6 +971,8 @@ model Motoboy {
   ativo          Boolean   @default(true)
   /// Link exclusivo do app do entregador (não exige login)
   token          String    @unique
+  /// O link do app do entregador vence (renovado pelo painel)
+  tokenExpiraEm  DateTime?
   latitude       Float?
   longitude      Float?
   posicaoEm      DateTime?

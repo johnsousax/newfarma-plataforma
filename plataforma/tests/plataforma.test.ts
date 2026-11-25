@@ -53,15 +53,31 @@ describe('segurança e criptografia', () => {
     expect(validarDadosPagamento({ metodo: 'CARTAO_CREDITO', token: 'tok_abcdefgh1234', bandeira: 'Visa', final: '1111', parcelas: 2 }).metodo).toBe('CARTAO_CREDITO');
   });
 
-  it('auditoria encadeada detecta adulteração direta no banco', async () => {
+  it('auditoria: o banco recusa UPDATE/DELETE e o registro é assinado com HMAC', async () => {
     await auditar('teste.evento', { detalhes: { x: 1 } });
     expect((await verificarCadeia()).integra).toBe(true);
     const ultimo = await db.auditoria.findFirstOrThrow({ orderBy: { seq: 'desc' } });
-    await db.auditoria.update({ where: { seq: ultimo.seq }, data: { acao: 'teste.adulterado' } });
+    expect(ultimo.hash.startsWith('h2:')).toBe(true);
+    await expect(db.auditoria.update({ where: { seq: ultimo.seq }, data: { acao: 'teste.adulterado' } })).rejects.toThrow(/imutável/);
+    await expect(db.auditoria.delete({ where: { seq: ultimo.seq } })).rejects.toThrow(/imutável/);
+    await expect(db.$executeRawUnsafe('TRUNCATE "Auditoria"')).rejects.toThrow(/imutável/);
+  });
+
+  it('auditoria: adulteração por fora (superusuário, hash recalculado sem a chave) é detectada', async () => {
+    await auditar('teste.evento2', { detalhes: { y: 2 } });
+    const ultimo = await db.auditoria.findFirstOrThrow({ orderBy: { seq: 'desc' } });
+    const { createHash } = await import('node:crypto');
+    const forjado = createHash('sha256').update(JSON.stringify({ acao: 'teste.adulterado', usuarioId: ultimo.usuarioId, alvo: ultimo.alvo, ip: ultimo.ip, detalhes: ultimo.detalhes, criadoEm: ultimo.criadoEm.toISOString(), hashAnterior: ultimo.hashAnterior })).digest('hex');
+    const adulterar = (acao: string, hash: string) => db.$transaction(async (t) => {
+      await t.$executeRawUnsafe('SET LOCAL session_replication_role = replica'); // desliga triggers (só superusuário)
+      await t.$executeRaw`UPDATE "Auditoria" SET "acao" = ${acao}, "hash" = ${hash} WHERE "seq" = ${ultimo.seq}`;
+    });
+    await adulterar('teste.adulterado', forjado);
     const v = await verificarCadeia();
     expect(v.integra).toBe(false);
     expect(v.falhaEm).toBe(ultimo.seq);
-    await db.auditoria.update({ where: { seq: ultimo.seq }, data: { acao: 'teste.evento' } });
+    await adulterar(ultimo.acao, ultimo.hash);
+    expect((await verificarCadeia()).integra).toBe(true);
   });
 });
 
@@ -98,6 +114,12 @@ describe('ANVISA', () => {
     expect(esc).toHaveLength(1);
     expect(esc[0].registroPrescritor).toBe('CRM-SP 123456');
     expect(esc[0].crfFarmaceutico).toBe('CRF-MA 12345');
+
+    // Escrituração é imutável: só aceita marcar a transmissão ao SNGPC
+    await expect(db.escrituracao.update({ where: { id: esc[0].id }, data: { quantidade: 99 } })).rejects.toThrow(/imutável/);
+    await expect(db.escrituracao.delete({ where: { id: esc[0].id } })).rejects.toThrow(/imutável/);
+    await db.escrituracao.update({ where: { id: esc[0].id }, data: { transmitidoSngpc: true } });
+    await expect(db.escrituracao.update({ where: { id: esc[0].id }, data: { transmitidoSngpc: false } })).rejects.toThrow(/imutável/);
   });
 
   it('recusa aprovar receita de antimicrobiano vencida (10 dias)', async () => {

@@ -22,6 +22,8 @@ export const config = {
     dados: derivar('cifra-dados-pessoais'),
     indice: derivar('indice-cpf'),
     webhook: derivar('webhook-pagamento'),
+    /** Assina a trilha de auditoria: sem a chave-mestra ninguém recalcula a cadeia depois de adulterar o banco */
+    auditoria: derivar('auditoria-hmac'),
   },
   sessaoDias: 30,
   fidelidade: {

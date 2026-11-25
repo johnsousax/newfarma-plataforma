@@ -181,7 +181,14 @@ async function limpar() {
   const tabelas = (await db.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = current_schema()`).map((t) => t.tablename).filter((t) => TABELAS_DA_APP.has(t));
   if (!tabelas.length) return;
   console.log(`   schema "${schema}": ${tabelas.length} tabelas`);
-  await db.$executeRawUnsafe(`TRUNCATE ${tabelas.map((t) => `"${schema}"."${t}"`).join(', ')} RESTART IDENTITY CASCADE`);
+  // Auditoria e Escrituração são imutáveis (triggers). Para zerar a DEMONSTRAÇÃO, a trava é desligada
+  // só dentro desta transação — o que exige ser dono da tabela (o usuário da aplicação não é).
+  const imutaveis = tabelas.filter((t) => t === 'Auditoria' || t === 'Escrituracao');
+  await db.$transaction(async (t) => {
+    for (const tab of imutaveis) await t.$executeRawUnsafe(`ALTER TABLE "${schema}"."${tab}" DISABLE TRIGGER USER`);
+    await t.$executeRawUnsafe(`TRUNCATE ${tabelas.map((x) => `"${schema}"."${x}"`).join(', ')} RESTART IDENTITY CASCADE`);
+    for (const tab of imutaveis) await t.$executeRawUnsafe(`ALTER TABLE "${schema}"."${tab}" ENABLE TRIGGER USER`);
+  });
 }
 
 /** Bairros de São Luís/MA a partir do Sol e Mar: [bairro, taxa em centavos, prazo em minutos]. Valores próximos aos do Zé Brocado. */

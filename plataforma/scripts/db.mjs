@@ -30,7 +30,9 @@ if (await portaAberta()) {
 }
 
 const { default: EmbeddedPostgres } = await import('embedded-postgres');
-const pg = new EmbeddedPostgres({ databaseDir: dir, user: usuario, password: senha, port: porta, persistent: true, onLog: () => {} });
+// UTF-8 explícito: no Windows o initdb herdaria a página de código do sistema (WIN1252) e
+// recusaria emoji e acentos fora dela.
+const pg = new EmbeddedPostgres({ databaseDir: dir, user: usuario, password: senha, port: porta, persistent: true, initdbFlags: ['--encoding=UTF8', '--locale=C'], onLog: () => {} });
 const novo = !fs.existsSync(path.join(dir, 'PG_VERSION'));
 if (novo) await pg.initialise();
 await pg.start();

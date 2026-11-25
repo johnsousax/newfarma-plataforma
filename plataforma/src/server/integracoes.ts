@@ -46,11 +46,22 @@ export async function removerSegredo(chave: ChaveIntegracao, usuarioId: string) 
   await auditar('integracao.removida', { usuarioId, detalhes: { chave } });
 }
 
+/**
+ * Política de rotação (cofre de segredos): chave de API a cada 180 dias; token interno do webhook a
+ * cada 90. Vencido aparece em Integrações e na Saúde do sistema.
+ */
+export const ROTACAO_DIAS: Record<ChaveIntegracao, number> = { ANTHROPIC_API_KEY: 180, EVOLUTION_URL: 3650, EVOLUTION_API_KEY: 180, WHATSAPP_WEBHOOK_TOKEN: 90 };
+
 export async function situacaoIntegracoes() {
   const salvas = await db.integracao.findMany();
   return (Object.keys(INTEGRACOES) as ChaveIntegracao[]).map((k) => {
     const s = salvas.find((x) => x.chave === k);
-    return { chave: k, nome: INTEGRACOES[k].nome, origem: s ? 'painel' : process.env[k] ? 'ambiente' : null, final: s?.finalVisivel ?? (process.env[k] ? process.env[k]!.slice(-4) : null), atualizadoEm: s?.atualizadoEm ?? null };
+    const idadeDias = s ? Math.floor((Date.now() - s.atualizadoEm.getTime()) / 86_400_000) : null;
+    return {
+      chave: k, nome: INTEGRACOES[k].nome, origem: s ? 'painel' : process.env[k] ? 'ambiente' : null,
+      final: s?.finalVisivel ?? (process.env[k] ? process.env[k]!.slice(-4) : null), atualizadoEm: s?.atualizadoEm ?? null,
+      idadeDias, rotacaoDias: ROTACAO_DIAS[k], vencida: idadeDias !== null && idadeDias > ROTACAO_DIAS[k],
+    };
   });
 }
 

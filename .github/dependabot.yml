@@ -1,0 +1,27 @@
+# Atualizações automáticas propostas como pull request (passam pela CI antes de entrar).
+# `cooldown`: versões novas só são propostas depois de 14 dias publicadas — tempo para a comunidade
+# detectar pacotes comprometidos (ataques de cadeia de suprimento costumam ser descobertos em dias).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /plataforma
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 10
+    groups:
+      correcoes:
+        update-types: [patch, minor]
+    labels: [dependencias]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    labels: [dependencias]

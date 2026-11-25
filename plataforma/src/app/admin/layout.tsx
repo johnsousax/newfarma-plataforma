@@ -45,7 +45,7 @@ async function Protecao() {
   const s = await sessaoAtual();
   if (!s) return null;
   const ate = s.reautenticadoEm ? s.reautenticadoEm.getTime() + JANELA_REAUTENTICACAO_MS : null;
-  return <ModoProtegido liberadoAte={ate && ate > Date.now() ? ate : null} comTotp={!!s.usuario.totpAtivoEm} />;
+  return <ModoProtegido liberadoAte={ate} comTotp={!!s.usuario.totpAtivoEm} />;
 }
 
 async function Lateral() {

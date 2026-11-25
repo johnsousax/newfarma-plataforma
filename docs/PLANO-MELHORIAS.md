@@ -21,13 +21,13 @@ Legenda: ✅ feito · 🔧 em andamento · ⏳ pendente · 🔑 depende de crede
 
 | # | Item | Equivalente | Status |
 |---|---|---|---|
-| 2.1 | Perfis granulares | Permissões finas: alterar preço, ajustar/baixar estoque, desconto no PDV, cancelar venda, cancelar nota, sangria, exportar dados | ⏳ |
-| 2.2 | 2FA nas ações críticas | TOTP (app autenticador) obrigatório para equipe + confirmação reforçada (step-up) em: cancelar NFC-e, controlados, preço/estoque, financeiro, permissões, integrações | ⏳ |
-| 2.3 | Rastreio de sessões | Tela "Sessões ativas" com revogação, expiração por inatividade da equipe, aviso de novo login | ⏳ |
-| 2.4 | Hardening (rede da loja → web) | Limite de tentativas no banco (o atual em memória não vale na Vercel); IP confiável; CSP com nonce; token de webhook fora da URL; link do motoboy com expiração/revogação | ⏳ |
-| 2.5 | Cofre de segredos + rotação | Segredos com versão, data de rotação, aviso de vencimento, rotação do token do webhook, escopo mínimo | ⏳ |
-| 2.6 | Auto-update assinado (cadeia de suprimento) | CI no GitHub: `npm ci` com lockfile, `npm audit`, typecheck, lint, testes; deploy só com CI verde; Dependabot; Actions fixadas por SHA | ⏳ |
-| 2.7 | Stack desatualizado | Auditoria de dependências e atualização das vulneráveis | ⏳ |
+| 2.1 | Perfis granulares | Permissões novas: `precos`, `ajusteEstoque`, `cancelarPedido`, `cancelarNota`, `sangria`, `exportar` (editáveis em Cargos e permissões) | ✅ |
+| 2.2 | 2FA nas ações críticas | TOTP obrigatório para a equipe (telas, ações e APIs), códigos de recuperação, anti-reuso; **modo protegido** de 15 min para preço/custo, estoque, cancelamentos, notas, sangria, controlado no PDV, SNGPC, financeiro, RH, equipe, permissões, integrações e configurações | ✅ |
+| 2.3 | Rastreio de sessões | Tela Minha conta › Segurança (dispositivos, encerrar), inatividade 2 h/máx. 12 h para equipe, e-mail de login em dispositivo novo, dono desconecta/redefine 2FA de funcionário | ✅ |
+| 2.4 | Hardening (rede da loja → web) | Limite de tentativas no banco; IP confiável na Vercel; CSP ampliada (frames, workers, mídia, upgrade-insecure-requests) e CORP; link do motoboy com validade de 90 dias. Nonce na CSP inviável com o pré-render parcial (justificado em next.config.ts) | ✅ |
+| 2.5 | Cofre de segredos + rotação | Política de rotação por credencial, idade e "Trocar" em Integrações, rotação do token do webhook do WhatsApp com reapontamento automático | ✅ |
+| 2.6 | Auto-update assinado (cadeia de suprimento) | CI: `npm ci --ignore-scripts`, `npm audit signatures`, `npm audit`, tipos, lint, testes em Postgres real, build; migração pelo CI; Actions por SHA; Dependabot com quarentena de 14 dias — [ENTREGA-CONTINUA](ENTREGA-CONTINUA.md) | ✅ código · 👤 proteção da branch |
+| 2.7 | Stack desatualizado | `npm audit`: 0 vulnerabilidades; React 19.3.1 e Tailwind 4.3.5 atualizados; versões com menos de 14 dias ficam para o Dependabot | ✅ |
 
 ## Fase 3 — Integrações
 

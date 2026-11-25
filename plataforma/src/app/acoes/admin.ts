@@ -841,6 +841,17 @@ export async function desconectarWhatsAcao() {
   }, 'WhatsApp desconectado');
 }
 
+export async function rotacionarTokenWebhookAcao() {
+  return executar(async () => {
+    const u = await exigirPermissaoSensivel('configuracoes');
+    const { rotacionarTokenWebhook } = await import('@/server/whatsapp/evolution');
+    const r = await rotacionarTokenWebhook(u.id);
+    await auditar('integracao.token_webhook_rotacionado', { usuarioId: u.id, detalhes: r });
+    refresh();
+    if (!r.reapontado) throw new ErroNegocio('Token trocado, mas o servidor do WhatsApp não respondeu: clique em "Conectar" no WhatsApp para reapontar o webhook.');
+  }, 'Token do webhook trocado e WhatsApp reapontado.');
+}
+
 export async function salvarEvolutionAcao(_: unknown, form: FormData) {
   return executar(async () => {
     const u = await exigirPermissaoSensivel('configuracoes');

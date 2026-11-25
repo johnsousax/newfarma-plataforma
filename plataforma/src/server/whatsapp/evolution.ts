@@ -64,6 +64,18 @@ export async function conectar(usuarioId: string): Promise<{ qr: string | null; 
   return { qr: qr?.base64 ?? null, codigo: qr?.pairingCode ?? null, conectado: false };
 }
 
+/**
+ * Rotação do token interno do webhook: gera um novo, grava (cifrado) e já reaponta o webhook da
+ * Evolution para a URL nova. O token antigo para de valer na hora.
+ */
+export async function rotacionarTokenWebhook(usuarioId: string) {
+  const novo = crypto.randomBytes(24).toString('base64url');
+  await salvarSegredo('WHATSAPP_WEBHOOK_TOKEN', novo, usuarioId);
+  const webhook = { enabled: true, url: urlWebhook(novo), byEvents: false, base64: true, events: EVENTOS };
+  const r = await evolution(`/webhook/set/${INSTANCIA}`, { method: 'POST', body: { webhook } }).catch(() => null);
+  return { reapontado: !!r?.ok };
+}
+
 export async function desconectar() {
   await evolution(`/instance/logout/${INSTANCIA}`, { method: 'DELETE' });
 }

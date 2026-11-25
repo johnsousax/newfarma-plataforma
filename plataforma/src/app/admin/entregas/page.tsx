@@ -13,7 +13,7 @@ import { DespacharPedido } from '@/components/admin/Despacho';
 import { salvarZonaAcao, excluirZonaAcao, salvarLocalLojaAcao, salvarMotoboyAcao, novoLinkMotoboyAcao, salvarConfiguracaoAcao } from '@/app/acoes/admin';
 import { linhaEndereco, linkMapa, type EnderecoPedido } from '@/lib/endereco';
 import { brl, dataHora } from '@/lib/formato';
-import { minutosDesde } from '@/lib/tempo';
+import { minutosDesde, diasAte } from '@/lib/tempo';
 import { pode } from '@/lib/dominio';
 import { lerPeriodo } from '@/lib/periodo';
 import { FiltroPeriodo } from '@/components/FiltroPeriodo';
@@ -37,7 +37,7 @@ async function Despacho() {
     db.motoboy.findMany({ where: { ativo: true }, orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
   ]);
   const colunas = [
-    { titulo: 'Aguardando separação', dica: 'Pagos. Separe no pedido para liberar o despacho.', lista: pedidos.filter((p) => p.status === 'PAGO') },
+    { titulo: 'Aguardando separaÃ§Ã£o', dica: 'Pagos. Separe no pedido para liberar o despacho.', lista: pedidos.filter((p) => p.status === 'PAGO') },
     { titulo: 'Prontos para sair', dica: 'Escolha o motoboy e despache.', lista: pedidos.filter((p) => p.status === 'EM_SEPARACAO') },
     { titulo: 'Em rota', dica: 'O motoboy confirma a entrega pelo link dele.', lista: pedidos.filter((p) => p.status === 'SAIU_PARA_ENTREGA') },
     { titulo: 'Entregues hoje', dica: '', lista: entregues },
@@ -55,15 +55,15 @@ async function Despacho() {
               <article key={p.id} className="cartao space-y-2 p-3 text-sm">
                 <div className="flex items-center justify-between">
                   <Link href={`/admin/pedidos/${p.id}`} className="font-bold text-marca-700 hover:underline">#{p.numero}</Link>
-                  <span className="text-xs text-slate-500">{p._count.itens} itens · {brl(p.total)}</span>
+                  <span className="text-xs text-slate-500">{p._count.itens} itens Â· {brl(p.total)}</span>
                 </div>
-                <p className="font-medium">{e?.bairro ?? '—'} {atraso && <Badge cor="red">Atrasado</Badge>}</p>
+                <p className="font-medium">{e?.bairro ?? 'â€”'} {atraso && <Badge cor="red">Atrasado</Badge>}</p>
                 <p className="text-xs text-slate-600">{linhaEndereco(e)}</p>
-                <p className="text-xs text-slate-500">{p.usuario?.nome} · pedido há {minutosDesde(p.criadoEm)} min</p>
-                {p.motoboy && <p className="flex items-center gap-1 text-xs font-semibold text-violet-700"><Icone nome="motoboy" className="h-3.5 w-3.5" />{p.motoboy.nome}{p.despachadoEm && ` · saiu ${dataHora(p.despachadoEm).slice(-5)}`}</p>}
+                <p className="text-xs text-slate-500">{p.usuario?.nome} Â· pedido hÃ¡ {minutosDesde(p.criadoEm)} min</p>
+                {p.motoboy && <p className="flex items-center gap-1 text-xs font-semibold text-violet-700"><Icone nome="motoboy" className="h-3.5 w-3.5" />{p.motoboy.nome}{p.despachadoEm && ` Â· saiu ${dataHora(p.despachadoEm).slice(-5)}`}</p>}
                 <div className="flex flex-wrap gap-3 text-xs">
                   {linkMapa(e) && <a href={linkMapa(e)!} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1"><Icone nome="local" className="h-3.5 w-3.5" />Rota</a>}
-                  {linkWhatsPara(p.usuario?.telefone, `Olá! Aqui é da farmácia, sobre o pedido #${p.numero}.`) && <a href={linkWhatsPara(p.usuario?.telefone, `Olá! Aqui é da farmácia, sobre o pedido #${p.numero}.`)!} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1"><Icone nome="whatsapp" className="h-3.5 w-3.5" />Cliente</a>}
+                  {linkWhatsPara(p.usuario?.telefone, `OlÃ¡! Aqui Ã© da farmÃ¡cia, sobre o pedido #${p.numero}.`) && <a href={linkWhatsPara(p.usuario?.telefone, `OlÃ¡! Aqui Ã© da farmÃ¡cia, sobre o pedido #${p.numero}.`)!} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1"><Icone nome="whatsapp" className="h-3.5 w-3.5" />Cliente</a>}
                   <a href={`/imprimir/pedido/${p.id}`} target="_blank" className="link inline-flex items-center gap-1"><Icone nome="impressora" className="h-3.5 w-3.5" />Imprimir</a>
                 </div>
                 {p.status === 'EM_SEPARACAO' && <DespacharPedido pedidoId={p.id} numero={p.numero} endereco={linhaEndereco(e)} mapa={linkMapa(e)} motoboys={motoboys} />}
@@ -83,7 +83,7 @@ function CamposMotoboy({ m }: { m?: { id: string; nome: string; telefone: string
       {m && <input type="hidden" name="id" value={m.id} />}
       <label className="md:col-span-2"><span className="rotulo">Nome</span><input name="nome" defaultValue={m?.nome} required className="campo" /></label>
       <label><span className="rotulo">WhatsApp (DDD)</span><input name="telefone" defaultValue={m?.telefone} required placeholder="11999990000" className="campo" /></label>
-      <label><span className="rotulo">Veículo</span><input name="veiculo" defaultValue={m?.veiculo ?? ''} className="campo" /></label>
+      <label><span className="rotulo">VeÃ­culo</span><input name="veiculo" defaultValue={m?.veiculo ?? ''} className="campo" /></label>
       <label><span className="rotulo">Placa</span><input name="placa" defaultValue={m?.placa ?? ''} className="campo uppercase" /></label>
       <label><span className="rotulo">Repasse por entrega (R$)</span><input name="taxaPorEntrega" defaultValue={m ? reais(m.taxaPorEntrega) : ''} className="campo" /></label>
       {m && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="inativo" defaultChecked={!m.ativo} className="h-4 w-4 accent-marca-600" />Inativo</label>}
@@ -112,24 +112,24 @@ async function Motoboys({ sp }: { sp: Record<string, string | string[] | undefin
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="flex items-center gap-2 font-bold"><Icone nome="motoboy" className="h-4 w-4 text-marca-600" />{m.nome} {!m.ativo && <Badge cor="slate">Inativo</Badge>}</p>
-                  <p className="text-xs text-slate-500">{[m.veiculo, m.placa].filter(Boolean).join(' · ') || 'Veículo não informado'} · repasse {brl(m.taxaPorEntrega)}/entrega</p>
+                  <p className="text-xs text-slate-500">{[m.veiculo, m.placa].filter(Boolean).join(' Â· ') || 'VeÃ­culo nÃ£o informado'} Â· repasse {brl(m.taxaPorEntrega)}/entrega</p>
                 </div>
                 <Badge cor={m.pedidos.length ? 'violet' : 'emerald'}>{m.pedidos.length ? `Em rota: ${m.pedidos.map((p) => `#${p.numero}`).join(', ')}` : 'Livre'}</Badge>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded-xl bg-slate-50 p-2"><p className="text-lg font-bold">{r?.entregas ?? 0}</p>entregas · {per.rotulo.toLowerCase()}</div>
+                <div className="rounded-xl bg-slate-50 p-2"><p className="text-lg font-bold">{r?.entregas ?? 0}</p>entregas Â· {per.rotulo.toLowerCase()}</div>
                 <div className="rounded-xl bg-slate-50 p-2"><p className="text-lg font-bold">{brl(r?.repasse ?? 0)}</p>a repassar</div>
                 <div className="rounded-xl bg-slate-50 p-2"><p className="text-lg font-bold">{brl(r?.fretes ?? 0)}</p>fretes cobrados</div>
               </div>
               <p className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
                 <Icone nome="local" className="h-3.5 w-3.5" />
-                {m.latitude != null ? <>Última posição há {min} min{dist != null && ` · ${dist.toFixed(1)} km da loja`} · <a className="link" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${m.latitude},${m.longitude}`}>ver no mapa</a></> : 'Sem posição ainda (o motoboy compartilha pelo link dele)'}
+                {m.latitude != null ? <>Ãšltima posiÃ§Ã£o hÃ¡ {min} min{dist != null && ` Â· ${dist.toFixed(1)} km da loja`} Â· <a className="link" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${m.latitude},${m.longitude}`}>ver no mapa</a></> : 'Sem posiÃ§Ã£o ainda (o motoboy compartilha pelo link dele)'}
               </p>
               <div className="flex flex-wrap gap-2 text-xs">
                 <a href={`/entregador/${m.token}`} target="_blank" className="link">Abrir app do entregador</a>
-                <a href={linkWhatsPara(m.telefone, 'Olá! Este é o seu link de entregas da farmácia:') ?? '#'} target="_blank" rel="noopener noreferrer" className="link">WhatsApp</a>
+                <a href={linkWhatsPara(m.telefone, 'OlÃ¡! Este Ã© o seu link de entregas da farmÃ¡cia:') ?? '#'} target="_blank" rel="noopener noreferrer" className="link">WhatsApp</a>
                 <BotaoAcao confirmar="Gerar um novo link? O link atual deixa de funcionar." acao={novoLinkMotoboyAcao.bind(null, m.id)}>Renovar link</BotaoAcao>
-                {m.tokenExpiraEm && <span className={m.tokenExpiraEm < new Date(Date.now() + 7 * 86_400_000) ? 'font-semibold text-rose-700' : 'text-slate-500'}>{m.tokenExpiraEm < new Date() ? 'Link vencido — renove' : `Link vale até ${m.tokenExpiraEm.toLocaleDateString('pt-BR')}`}</span>}
+                {m.tokenExpiraEm && <span className={diasAte(m.tokenExpiraEm) < 7 ? 'font-semibold text-rose-700' : 'text-slate-500'}>{diasAte(m.tokenExpiraEm) < 0 ? 'Link vencido â€” renove' : `Link vale atÃ© ${m.tokenExpiraEm.toLocaleDateString('pt-BR')}`}</span>}
               </div>
               <details><summary className="cursor-pointer text-sm font-semibold text-marca-700">Editar</summary><div className="mt-3"><CamposMotoboy m={m} /></div></details>
             </article>
@@ -158,7 +158,7 @@ async function Bairros() {
       <section className="space-y-3">
         <div className="cartao overflow-x-auto">
           <table className="tabela">
-            <thead><tr><th>Bairro</th><th>Taxa</th><th>Prazo</th><th>Situação</th><th></th></tr></thead>
+            <thead><tr><th>Bairro</th><th>Taxa</th><th>Prazo</th><th>SituaÃ§Ã£o</th><th></th></tr></thead>
             <tbody>
               {loja.zonas.map((z) => (
                 <tr key={z.id} className={z.ativo ? '' : 'opacity-50'}>
@@ -199,17 +199,17 @@ async function Bairros() {
           <FormAcao acao={salvarConfiguracaoAcao.bind(null, 'entrega')} className="grid gap-3">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ativa" defaultChecked={cfg.ativa} className="h-4 w-4 accent-marca-600" />Entrega ativa no site</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="retiradaAtiva" defaultChecked={cfg.retiradaAtiva} className="h-4 w-4 accent-marca-600" />Retirada na loja</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="somenteBairrosCadastrados" defaultChecked={cfg.somenteBairrosCadastrados} className="h-4 w-4 accent-marca-600" />Entregar só nos bairros cadastrados</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="somenteBairrosCadastrados" defaultChecked={cfg.somenteBairrosCadastrados} className="h-4 w-4 accent-marca-600" />Entregar sÃ³ nos bairros cadastrados</label>
             <label><span className="rotulo">Taxa para bairro fora da lista (R$)</span><input name="taxaPadrao" defaultValue={reais(cfg.taxaPadrao)} className="campo" /></label>
-            <label><span className="rotulo">Taxa máxima por entrega (R$, 0 = sem teto)</span><input name="taxaMaxima" defaultValue={reais(cfg.taxaMaxima)} className="campo" /></label>
-            <label><span className="rotulo">Pedido mínimo para entrega (R$)</span><input name="pedidoMinimo" defaultValue={reais(cfg.pedidoMinimo)} className="campo" /></label>
-            <label><span className="rotulo">Frete grátis acima de (R$, 0 = nunca)</span><input name="freteGratisAcima" defaultValue={reais(cfg.freteGratisAcima)} className="campo" /></label>
-            <label><span className="rotulo">Prazo padrão (min)</span><input name="prazoPadraoMinutos" type="number" defaultValue={cfg.prazoPadraoMinutos} className="campo" /></label>
+            <label><span className="rotulo">Taxa mÃ¡xima por entrega (R$, 0 = sem teto)</span><input name="taxaMaxima" defaultValue={reais(cfg.taxaMaxima)} className="campo" /></label>
+            <label><span className="rotulo">Pedido mÃ­nimo para entrega (R$)</span><input name="pedidoMinimo" defaultValue={reais(cfg.pedidoMinimo)} className="campo" /></label>
+            <label><span className="rotulo">Frete grÃ¡tis acima de (R$, 0 = nunca)</span><input name="freteGratisAcima" defaultValue={reais(cfg.freteGratisAcima)} className="campo" /></label>
+            <label><span className="rotulo">Prazo padrÃ£o (min)</span><input name="prazoPadraoMinutos" type="number" defaultValue={cfg.prazoPadraoMinutos} className="campo" /></label>
           </FormAcao>
         </section>
         <section className="cartao space-y-3 p-5">
-          <h3 className="flex items-center gap-2 font-semibold"><Icone nome="local" className="h-4 w-4" />Localização da loja</h3>
-          <p className="text-xs text-slate-500">{loja.nome} · {loja.logradouro}, {loja.numero} — {loja.bairro}. Usada para a distância dos motoboys. Copie do Google Maps (clique com o botão direito no ponto).</p>
+          <h3 className="flex items-center gap-2 font-semibold"><Icone nome="local" className="h-4 w-4" />LocalizaÃ§Ã£o da loja</h3>
+          <p className="text-xs text-slate-500">{loja.nome} Â· {loja.logradouro}, {loja.numero} â€” {loja.bairro}. Usada para a distÃ¢ncia dos motoboys. Copie do Google Maps (clique com o botÃ£o direito no ponto).</p>
           <FormAcao acao={salvarLocalLojaAcao} className="grid grid-cols-2 gap-3">
             <label><span className="rotulo">Latitude</span><input name="latitude" defaultValue={loja.latitude ?? ''} className="campo" /></label>
             <label><span className="rotulo">Longitude</span><input name="longitude" defaultValue={loja.longitude ?? ''} className="campo" /></label>

@@ -1,0 +1,109 @@
+# Verificação de toda mudança antes de chegar à produção (equivalente web do "auto-update assinado":
+# só código revisado, testado e com dependências íntegras é publicado).
+# Para valer como trava: em Settings › Branches, proteja a `main` exigindo pull request e o check
+# "CI / verificar" verde (docs/ENTREGA-CONTINUA.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: farmacia
+          POSTGRES_PASSWORD: ci-somente-teste
+          POSTGRES_DB: farmacia
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U farmacia" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: plataforma
+    env:
+      DATABASE_URL: postgresql://farmacia:ci-somente-teste@localhost:5432/farmacia
+      DEMO_PASSWORD: SenhaDeTesteCI2026
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plataforma/package-lock.json
+
+      - name: Instalar exatamente o lockfile (sem scripts de instalação de terceiros)
+        run: npm ci --ignore-scripts --no-fund
+
+      - name: Integridade das dependências (assinaturas do registro npm)
+        run: npm audit signatures
+
+      - name: Vulnerabilidades conhecidas (altas e críticas barram)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Chave de teste efêmera
+        run: echo "APP_MASTER_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+
+      - name: Gerar cliente do banco e tipos das rotas
+        run: |
+          npx prisma generate
+          npx next typegen
+
+      - name: Tipos
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx eslint src tests scripts prisma
+
+      - name: Migrações em banco limpo
+        run: npx prisma migrate deploy
+
+      - name: Testes (integração com PostgreSQL real)
+        run: npx vitest run
+
+      - name: Build de produção
+        run: npx next build
+
+  migrar-producao:
+    # Migrações aplicadas pelo CI (usuário de migração), nunca pelo site. Escreva migrações compatíveis
+    # com a versão anterior (expandir → publicar → contrair) para não haver parada (docs/ENTREGA-CONTINUA.md).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verificar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: producao
+    defaults:
+      run:
+        working-directory: plataforma
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plataforma/package-lock.json
+      - run: npm ci --ignore-scripts --no-fund
+      - name: Aplicar migrações pendentes
+        env:
+          URL_MIGRACAO: ${{ secrets.DATABASE_URL_MIGRACAO }}
+        run: |
+          if [ -z "$URL_MIGRACAO" ]; then echo "::warning::DATABASE_URL_MIGRACAO não configurada no ambiente producao — migrações não aplicadas"; exit 0; fi
+          DATABASE_URL_MIGRACAO="$URL_MIGRACAO" npx prisma migrate deploy

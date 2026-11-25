@@ -4,7 +4,7 @@ import { paginaAdmin } from '@/server/auth';
 import { situacaoIntegracoes, pagamentosSimulados } from '@/server/integracoes';
 import { Aviso, Badge, Esqueleto, TituloPagina } from '@/components/ui';
 import { BotaoAcao, FormAcao } from '@/components/admin/Acoes';
-import { salvarChaveAnthropic, removerChaveAnthropic } from '@/app/acoes/admin';
+import { salvarChaveAnthropic, removerChaveAnthropic, rotacionarTokenWebhookAcao } from '@/app/acoes/admin';
 import { dataHora } from '@/lib/formato';
 import { Icone } from '@/components/icones';
 
@@ -13,7 +13,8 @@ export const metadata = { title: 'Integrações' };
 async function Conteudo() {
   await connection();
   await paginaAdmin('lojas');
-  const [anthropic] = await situacaoIntegracoes();
+  const todas = await situacaoIntegracoes();
+  const [anthropic] = todas;
   const getnet = ['GETNET_CLIENT_ID', 'GETNET_CLIENT_SECRET', 'GETNET_SELLER_ID'].every((k) => !!process.env[k]);
   return (
     <div className="max-w-3xl space-y-6">
@@ -47,6 +48,25 @@ async function Conteudo() {
           <Aviso tipo="info">Pagamento online desativado até a integração com a Getnet ser concluída. Os clientes são orientados a finalizar pelo WhatsApp ou na loja.</Aviso>
         )}
         <p className="text-xs text-slate-500">As credenciais da Getnet ficam nas variáveis de ambiente da Vercel (sensíveis), copiadas da tabela de segurança da farmácia.</p>
+      </section>
+
+      <section className="cartao space-y-3 p-6">
+        <h2 className="flex items-center gap-2 text-lg font-bold"><Icone nome="cadeado" className="h-5 w-5 text-marca-600" />Cofre de segredos</h2>
+        <p className="text-sm text-slate-600">Toda credencial salva pelo painel fica cifrada (AES-256-GCM) e nunca aparece inteira. Trocar periodicamente limita o estrago se alguma vazar. Trocas exigem a confirmação de identidade e ficam na auditoria.</p>
+        <table className="tabela">
+          <thead><tr><th>Credencial</th><th>Origem</th><th>Última troca</th><th>Política</th><th /></tr></thead>
+          <tbody>{todas.map((s) => (
+            <tr key={s.chave}>
+              <td className="font-medium">{s.nome}{s.final && <span className="block font-mono text-xs text-slate-500">…{s.final}</span>}</td>
+              <td>{s.origem === 'painel' ? 'Painel (cifrada)' : s.origem === 'ambiente' ? 'Vercel' : '—'}</td>
+              <td>{s.atualizadoEm ? `${dataHora(s.atualizadoEm)} (${s.idadeDias} d)` : '—'}</td>
+              <td>a cada {s.rotacaoDias} d</td>
+              <td>{s.vencida ? <Badge cor="rose">Trocar</Badge> : s.origem ? <Badge cor="emerald">Em dia</Badge> : null}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {todas.find((s) => s.chave === 'WHATSAPP_WEBHOOK_TOKEN')?.origem && <BotaoAcao confirmar="Gerar um token novo para o webhook do WhatsApp? O antigo para de funcionar na hora." acao={rotacionarTokenWebhookAcao}>Trocar token do webhook do WhatsApp</BotaoAcao>}
+        <p className="text-xs text-slate-500">Chaves que ficam na Vercel (chave-mestra, banco, Getnet, e-mail) são trocadas lá; a chave-mestra segue o procedimento de docs/ROTACAO-DE-CHAVES.md.</p>
       </section>
     </div>
   );

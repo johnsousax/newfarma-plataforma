@@ -10,11 +10,11 @@ Legenda: ✅ feito · 🔧 em andamento · ⏳ pendente · 🔑 depende de crede
 
 | # | Item do relatório | Equivalente na New Farma | Status |
 |---|---|---|---|
-| 1.1 | Credencial padrão do banco | TLS do banco **verificado** (hoje `rejectUnauthorized:false`); papel de aplicação só com DML, papel separado para migração; senha de dev aleatória | ⏳ |
-| 1.2 | Criptografia de dados (LGPD) | Cifrar também telefone, nascimento, endereços, endereço do pedido, CPF na nota, dados de funcionário; histórico de compra de medicamento protegido | ⏳ |
-| 1.3 | Rotação de chave | Chaveiro versionado (`v2:<id>`) — trocar `APP_MASTER_KEY` sem perder dados + script de recifragem | ⏳ |
-| 1.4 | Backup criptografado + cópia externa + teste de restauração | `pg_dump` cifrado diário (GitHub Actions) para armazenamento externo + restauração automática de prova | ⏳ 🔑 |
-| 1.5 | Auditoria contornável abrindo o banco | Triggers no Postgres: auditoria e escrituração ANVISA **append-only** (UPDATE/DELETE bloqueados) + verificação diária da cadeia com alerta | ⏳ |
+| 1.1 | Credencial padrão do banco | TLS do banco **verificado** (`DATABASE_CA_CERT`); papel `newfarma_app` só com dados e `newfarma_migracao` dono; diagnóstico automático — [SEGURANCA-BANCO](SEGURANCA-BANCO.md) | ✅ código · 👤 rodar o SQL no Supabase e cadastrar o CA |
+| 1.2 | Criptografia de dados (LGPD) | Cifragem transparente de telefone, endereços, endereço/CPF do pedido, lembretes de remédio, títulos do assistente, prévia do WhatsApp, dados de funcionário — [ROTACAO-DE-CHAVES](ROTACAO-DE-CHAVES.md) | ✅ · 👤 `npm run recifrar` após o deploy |
+| 1.3 | Rotação de chave | Chaveiro versionado (`v2.<id>`), `APP_MASTER_KEYS_ANTIGAS`, `scripts/recifrar.ts` (testado de ponta a ponta) | ✅ |
+| 1.4 | Backup criptografado + cópia externa + teste de restauração | Workflow diário: snapshot + manifesto → restauração de prova conferida → `age` → bucket externo — [BACKUP-E-RESTAURACAO](BACKUP-E-RESTAURACAO.md) | ✅ código · 👤🔑 chave age e secrets no GitHub |
+| 1.5 | Auditoria contornável abrindo o banco | Triggers: auditoria e escrituração ANVISA imutáveis; cadeia assinada com HMAC (id da chave) | ✅ (verificação diária com alerta entra no 3.1/3.3) |
 | 1.6 | Repositório público | Código exposto | 👤 tornar privado no GitHub |
 
 ## Fase 2 — Segurança, prioridade MÉDIA

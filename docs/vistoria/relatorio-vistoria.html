@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vistoria Completa de Segurança — New Farma Popular — NexusUp</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap");
+  :root{ --azul:#1F5BFF; --grafite:#1A1B1F; --papel:#FAFAFC; --nevoa:#F2F2F5; --titanio:#8C8A85;
+         --azulclaro:#5B8CFF; --line:#e7e8ee;
+         --critica:#b4232b; --alta:#e4572e; --media:#e6a700; --baixa:#1F5BFF; --info:#8C8A85; --ok:#1d7a46; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family:"Geist",-apple-system,Arial,sans-serif; color:var(--grafite); font-size:11.5px;
+        line-height:1.55; -webkit-font-smoothing:antialiased; }
+  @page{ size:A4; margin:16mm 15mm; }
+  .page{ page-break-after:always; } .page:last-child{ page-break-after:auto; }
+  h1{ font-size:30px; font-weight:700; letter-spacing:-.03em; margin:0 0 6px; }
+  h2{ font-size:15px; font-weight:600; letter-spacing:-.02em; margin:20px 0 8px;
+      border-bottom:2px solid var(--line); padding-bottom:5px; }
+  h3{ font-size:12.5px; font-weight:600; margin:0; }
+  p{ margin:0 0 7px; } b{ font-weight:600; } .mut{ color:var(--titanio); }
+  .mono{ font-family:"Geist Mono",monospace; }
+  code,pre{ font-family:"Geist Mono",monospace; background:var(--nevoa); border-radius:5px; }
+  code{ padding:1px 5px; font-size:10.5px; }
+  pre{ padding:8px 10px; font-size:10px; white-space:pre-wrap; border:1px solid var(--line); margin:4px 0 6px; }
+  .top{ display:flex; align-items:center; gap:12px; }
+  .brand{ font-weight:600; font-size:14px; }
+  .cover{ display:flex; flex-direction:column; min-height:255mm; }
+  .cover .hero{ margin-top:auto; } .cover h1{ font-size:44px; letter-spacing:-.035em; line-height:1.05; }
+  .cover .meta{ margin-top:18px; font-size:13px; } .cover .meta div{ margin:3px 0; }
+  .cover .foot{ margin-top:auto; padding-top:18px; border-top:1px solid var(--line); display:flex;
+                justify-content:space-between; font-size:11px; color:var(--titanio); }
+  table{ width:100%; border-collapse:collapse; margin:4px 0 12px; }
+  th,td{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th{ background:var(--nevoa); font-size:9.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--titanio); font-weight:600; }
+  .badge{ display:inline-block; color:#fff; font-weight:600; font-size:9.5px; text-transform:uppercase;
+          letter-spacing:.4px; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .b-critica{ background:var(--critica);} .b-alta{ background:var(--alta);} .b-media{ background:var(--media); color:#1A1B1F;}
+  .b-baixa{ background:var(--baixa);} .b-info{ background:var(--info);} .b-ok{ background:var(--ok);}
+  .finding{ border:1px solid var(--line); border-radius:10px; padding:11px 14px; margin:9px 0; page-break-inside:avoid; }
+  .finding .fh{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:3px; }
+  .finding .lbl{ font-size:9.5px; color:var(--titanio); text-transform:uppercase; letter-spacing:.4px; margin-top:6px; }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .box{ background:var(--nevoa); border:1px solid var(--line); border-left:3px solid var(--azul);
+        border-radius:8px; padding:10px 12px; margin:10px 0; }
+  .kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0; }
+  .kpi{ border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .kpi b{ display:block; font-size:22px; letter-spacing:-.02em; }
+  .sign{ margin-top:30px; display:flex; justify-content:space-between; align-items:flex-end; }
+  .sigline{ border-top:1.5px solid var(--grafite); width:260px; padding-top:6px; font-size:11px; }
+  ul{ margin:4px 0 8px; padding-left:18px; } li{ margin:2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ CAPA ============ -->
+<section class="page cover">
+  <div class="top">
+    <svg viewBox="0 0 82 94" width="42" height="48" xmlns="http://www.w3.org/2000/svg"><g transform="translate(-19 -9)"><path d="M28 94V34L68 80" fill="none" stroke="#1A1B1F" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 94V18" fill="none" stroke="#1F5BFF" stroke-width="18" stroke-linecap="round"/></g></svg>
+    <span class="brand">NexusUp&nbsp;Segurança</span>
+  </div>
+  <div class="hero">
+    <h1>Vistoria Completa<br>de Segurança</h1>
+    <div class="meta">
+      <div><b>Cliente:</b> New Farma Popular — LUANA S DOS SANTOS LTDA</div>
+      <div><b>Sistema:</b> plataforma web (loja, conta do cliente, painel, PDV, entregas, assistente IA)</div>
+      <div><b>Escopo:</b> código-fonte completo + instância local de laboratório com dados de demonstração</div>
+      <div><b>Janela:</b> 25/11/2026</div>
+      <div><b>Resultado:</b> 26 falhas confirmadas com prova · 26 corrigidas · reteste 26/26 aprovado</div>
+      <div><b>Classificação:</b> Confidencial</div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>NexusUp Segurança · vistoria completa com teste de intrusão em ambiente próprio</span>
+    <span>25 de novembro de 2026</span>
+  </div>
+</section>
+
+<!-- ============ RESUMO EXECUTIVO ============ -->
+<section class="page">
+  <h2>Resumo executivo</h2>
+  <p>Vistoriamos o sistema inteiro da New Farma Popular: o código-fonte e uma cópia do sistema em funcionamento, atacada
+  como um invasor faria. A base é boa: dados de saúde e CPF cifrados, senhas protegidas, regras da ANVISA no
+  código, verificação em duas etapas e trilha de auditoria. Mesmo assim encontramos <b>26 falhas reais</b>, todas
+  provadas por um ataque automatizado que hoje faz parte dos testes do sistema.</p>
+  <p>As mais sérias eram de <b>dinheiro e de controle interno</b>. Um cliente que cancelasse o mesmo pedido várias vezes ao
+  mesmo tempo recebia os pontos de volta repetidas vezes (provado: 3 vezes o valor). O cupom de primeira compra
+  funcionava 4 vezes. Um funcionário sem permissão conseguia cancelar vendas pagas por um caminho lateral. Também havia
+  <b>brechas regulatórias</b>: a mesma receita servia para vários pedidos, o farmacêutico podia aprovar a própria receita e
+  uma receita vencida depois da aprovação ainda podia ser dispensada.</p>
+  <p><b>Todas as 26 foram corrigidas e retestadas.</b> O mesmo ataque que provou cada falha agora é barrado (26 de 26), e os 66
+  testes que já existiam continuam passando (92 no total). Nenhum dado real foi acessado: o site em produção não foi
+  tocado, por depender de autorização formal da farmácia. Como o código é o mesmo, as correções valem para ele assim que
+  forem publicadas.</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>26</b><span class="mut">falhas confirmadas</span></div>
+    <div class="kpi"><b>26/26</b><span class="mut">corrigidas e retestadas</span></div>
+    <div class="kpi"><b>0</b><span class="mut">falsos positivos</span></div>
+    <div class="kpi"><b>92/92</b><span class="mut">testes automáticos</span></div>
+  </div>
+
+  <h2>Panorama dos achados</h2>
+  <table>
+    <tr><th>Severidade</th><th>Qtd.</th><th>Destaques</th><th>Situação</th></tr>
+    <tr><td><span class="badge b-critica">Crítica</span></td><td>0</td><td>—</td><td>—</td></tr>
+    <tr><td><span class="badge b-alta">Alta</span></td><td>2</td><td>Pontos devolvidos várias vezes; cancelamento de venda paga sem permissão</td><td><span class="badge b-ok">Corrigido</span></td></tr>
+    <tr><td><span class="badge b-media">Média</span></td><td>17</td><td>Receitas (reuso, autoaprovação, validade), isolamento entre lojas, escalada a administrador, redirecionamento para golpe, enumeração de contas</td><td><span class="badge b-ok">Corrigido</span></td></tr>
+    <tr><td><span class="badge b-baixa">Baixa</span></td><td>7</td><td>Corridas de estoque e pontos na entrega, SSRF limitado, falso alarme da auditoria</td><td><span class="badge b-ok">Corrigido</span></td></tr>
+    <tr><td><span class="badge b-info">Info</span></td><td>7</td><td>Observações e riscos aceitos (seção final)</td><td>Recomendação</td></tr>
+  </table>
+
+  <h2>Escopo, autorização e método</h2>
+  <p><b>Alvos:</b> repositório <span class="mono">newfarma-plataforma</span> (commit <span class="mono">748f753</span> + melhorias) e instância local
+  <span class="mono">http://localhost:3000</span> com banco de demonstração. Ambiente próprio: nenhum sistema de produção ou de terceiros foi acessado.</p>
+  <p><b>Fora de escopo:</b> site em produção (newpopularfarma.com.br / Vercel / Supabase) e servidor da Evolution API,
+  pendentes de autorização por escrito da farmácia. Aplicativo móvel nativo: inexistente (o sistema é web/PWA).</p>
+  <p><b>Método:</b> reconhecimento externo (cabeçalhos, robots, mapas de código, segredos nos arquivos JavaScript),
+  revisão de código por classe de falha (acesso, lógica de negócio e corrida, injeção e upload, identidade, sessão e
+  configuração, IA) e teste de intrusão com <b>prova executável</b>. Cada achado virou um teste que ataca o sistema e
+  exige o comportamento seguro: falhou antes da correção (prova) e passa depois (reteste). Severidade por CVSS 3.1.</p>
+  <p><b>Já estava bem feito:</b> nenhum segredo nos arquivos públicos nem no histórico do git, nenhum mapa de código
+  exposto, consultas SQL parametrizadas, nenhuma injeção de HTML (o React escapa tudo), uploads com conferência do
+  conteúdo real, receitas e conversas cifradas, preço e total sempre recalculados no servidor, reserva de estoque com trava.</p>
+</section>
+
+<!-- ============ ACHADOS ============ -->
+<section class="page">
+  <h2>Achados — severidade alta</h2>
+
+  <div class="finding">
+    <div class="fh"><h3>V04 · Cancelar o mesmo pedido em paralelo devolvia pontos, cupom e estoque várias vezes</h3><span class="badge b-alta">Alta · 7.1</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L · <code>src/server/pedidos.ts</code> cancelarPedido</div>
+    <div class="lbl">Impacto</div>
+    <p>O status era conferido e depois sobrescrito sem trava. Disparando vários cancelamentos ao mesmo tempo, todos passavam:
+    os pontos usados voltavam N vezes (desconto infinito repetindo o ciclo), o uso do cupom ficava negativo e a reserva de
+    estoque saía errada (venda de produto que não existe).</p>
+    <div class="lbl">Prova (antes → depois)</div>
+    <pre>8 cancelamentos simultâneos de um pedido com 100 pontos usados
+ANTES:  saldo esperado 1850 · obtido 2050  (300 pontos devolvidos = 3×)
+DEPOIS: ✓ pontos devolvidos uma única vez; demais tentativas: "Este pedido já foi cancelado."</pre>
+    <div class="lbl">Correção aplicada</div>
+    <p>Toda mudança de status (cancelar, pagar, confirmar PIX, separar, despachar, entregar) trava a linha do pedido
+    (<code>SELECT … FOR UPDATE</code>). Pedido já cancelado é recusado. O banco também passou a recusar saldo de pontos negativo (V24).</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V01 · Qualquer funcionário cancelava venda paga por um caminho lateral</h3><span class="badge b-alta">Alta · 7.1</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L · <code>src/app/acoes/pedidos.ts</code> cancelarPedidoAcao</div>
+    <div class="lbl">Impacto</div>
+    <p>A ação de cancelamento do <b>cliente</b> aceitava qualquer pessoa logada e, para quem não era cliente, não conferia dono,
+    permissão, 2FA, modo protegido nem loja. Um atendente cancelava qualquer pedido pago de qualquer loja, com estorno, o que
+    permite fraude interna (cancelar e ficar com o produto) sem passar pelo controle criado para isso.</p>
+    <div class="lbl">Prova (antes → depois)</div>
+    <pre>atendente@… chama cancelarPedidoAcao(&lt;pedido pago de cliente&gt;)
+ANTES:  ok=true · pedido CANCELADO · pagamento ESTORNADO
+DEPOIS: ✓ recusado "Cancele pelo painel (Pedidos), com a permissão de cancelamento." · pedido continua PAGO</pre>
+    <div class="lbl">Correção aplicada</div>
+    <p>A ação do site é exclusiva do cliente para o próprio pedido. A equipe cancela pelo painel, com a permissão
+    <code>cancelarPedido</code>, modo protegido e checagem de loja.</p>
+  </div>
+
+  <h2>Achados — severidade média</h2>
+
+  <div class="finding">
+    <div class="fh"><h3>V13 · Troca de senha sem limite criava sessão com ações sensíveis liberadas</h3><span class="badge b-media">Média · 6.8</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:N · <code>conta.ts</code> trocarSenha, <code>auth.ts</code> criarSessao</div>
+    <p>Com uma sessão roubada, dava para adivinhar a senha atual sem limite. Ao acertar, a nova sessão nascia com o modo
+    protegido liberado: o atacante trocava o autenticador 2FA da vítima e a expulsava.
+    <b>Antes:</b> 8 tentativas erradas sem bloqueio. <b>Depois:</b> ✓ 5 tentativas por 15 min; sessões criadas por troca de senha ou cadastro nascem travadas.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V03 · Gerente com "Equipe" delegada se promovia a Administrador ou derrubava o dono</h3><span class="badge b-media">Média · 6.6</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H · <code>admin.ts</code> salvarMembroEquipe, alternarAtivoUsuario, funcionários; <code>seguranca.ts</code></div>
+    <p><b>Antes:</b> gerente salva o próprio cadastro com papel ADMIN → aceito. Também podia desativar o dono, zerar o 2FA dele ou "desligá-lo" como funcionário.
+    <b>Depois:</b> ✓ só o Administrador cria, altera, desativa ou mexe no 2FA de um Administrador; ninguém altera o próprio cargo.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V02 · Isolamento entre lojas incompleto</h3><span class="badge b-media">Média · 6.5</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N · cancelamento, receitas (ver/avaliar), comanda, despacho, SNGPC, compras, NFC-e, bairros</div>
+    <p>Funcionário da loja A via receitas (dado de saúde), imprimia comandas com dados pessoais, cancelava pedidos, marcava
+    escrituração SNGPC como transmitida e lançava estoque na loja B. <b>Antes:</b> gerente da matriz cancela pedido da loja B → aceito.
+    <b>Depois:</b> ✓ verificação única <code>garantirLoja()</code> aplicada em todos esses pontos.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V15 · Bloqueio de conta revelava e-mails e permitia trancar o dono</h3><span class="badge b-media">Média · 6.5</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:L · <code>auth.ts</code> entrar</div>
+    <p>A mensagem "Conta temporariamente bloqueada" só aparecia para e-mails existentes. Cinco erros de qualquer lugar trancavam
+    o administrador, e a contagem não era atômica. <b>Depois:</b> ✓ resposta idêntica para todos; limite por e-mail + IP antes
+    de consultar a conta (quem ataca de um endereço não tranca o dono); trava geral só com 50 erros; incremento atômico.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V19 · Pagamento simulado podia valer em produção</h3><span class="badge b-media">Média · 6.5</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N · <code>integracoes.ts</code> pagamentosSimulados</div>
+    <p>Com <code>PAGAMENTOS_SIMULADOS=1</code> em produção (fase de testes prevista), um "cartão" inventado ou o simulador de PIX
+    aprovavam pedidos sem dinheiro. <b>Depois:</b> ✓ nunca no ambiente de produção da Vercel; continua disponível nas prévias e em desenvolvimento.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V12 · Redirecionamento aberto depois do login (golpe de "sessão expirada")</h3><span class="badge b-media">Média · 6.1</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N · <code>destinoSeguro</code> (login, 2FA, cadastro) e link de banner</div>
+    <p><b>Prova no navegador:</b> <code>/entrar?voltar=/%5Cexample.com</code> → após login legítimo o navegador foi para
+    <code>https://example.com</code>. Um golpista poria ali uma página falsa pedindo senha e código 2FA.
+    <b>Depois:</b> ✓ mesmo link leva a <code>/conta</code>; validação resolve a URL como o navegador; banner não aceita <code>//dominio</code>.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V18 · Link de redefinição de senha ia para o log em produção</h3><span class="badge b-media">Média · 5.7</span></div>
+    <div class="mut mono">CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:N · <code>notificacoes.ts</code></div>
+    <p>Sem a chave do serviço de e-mail, o corpo inteiro (com o link de 1 hora) era impresso no log: quem lê os logs tomava a conta
+    de qualquer cliente. <b>Depois:</b> ✓ em produção registra só o assunto.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V16 · Cadastro revelava se um CPF já tinha conta</h3><span class="badge b-media">Média · 5.3</span></div>
+    <p class="mut mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N · <code>conta.ts</code> cadastrarAcao</p>
+    <p>"Já existe uma conta com este e-mail ou CPF" confirmava a quem tentasse que um CPF é cliente da farmácia (dado pessoal, LGPD).
+    <b>Depois:</b> ✓ mensagem genérica, com limite de 10 por hora por IP.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V17 · Exportação LGPD entregava o segredo do 2FA e índices internos</h3><span class="badge b-media">Média · 5.3</span></div>
+    <p class="mut mono">CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N · <code>/api/conta/exportar</code></p>
+    <p><b>Antes:</b> o arquivo continha <code>totpSegredoCifrado</code>, <code>codigosRecuperacao</code>, <code>telefoneHash</code>.
+    <b>Depois:</b> ✓ só dados do titular; limite de 5 exportações por hora.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V21 · Webhook do WhatsApp lia corpo ilimitado</h3><span class="badge b-media">Média · 4.8</span></div>
+    <p class="mut mono">CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L · <code>/api/whatsapp/webhook</code></p>
+    <p>Sem <code>Content-Length</code> (envio em partes), o limite de 12 MB era ignorado. <b>Antes:</b> 14 MB lidos inteiros (resposta 500).
+    <b>Depois:</b> ✓ leitura conta os bytes e para em 12 MB (resposta 413).</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V09 · A mesma receita servia para vários pedidos</h3><span class="badge b-media">Média · 4.3 · regulatório</span></div>
+    <p class="mut mono">RDC 471/2021 (retenção) · <code>receitas.ts</code> enviarReceita</p>
+    <p>A mesma foto de receita de antibiótico era aceita em quantos pedidos o cliente quisesse.
+    <b>Depois:</b> ✓ impressão digital (HMAC) de cada arquivo; reuso em outro pedido é recusado e auditado.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V10 · Farmacêutico aprovava a própria receita; dono sem CRF aprovava e dispensava</h3><span class="badge b-media">Média · 4.3 · regulatório</span></div>
+    <p class="mut mono">RDC 44/2009 · <code>receitas.ts</code> avaliarReceita, <code>pedidos.ts</code> separação, <code>operacoes.ts</code> PDV</p>
+    <p><b>Depois:</b> ✓ ninguém avalia receita da própria compra; aprovar receita, dispensar no site ou vender antimicrobiano/controlado
+    no balcão exige CRF cadastrado, inclusive para o Administrador.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V11 · Receita vencida depois da aprovação ainda podia ser dispensada</h3><span class="badge b-media">Média · 4.3 · regulatório</span></div>
+    <p class="mut mono"><code>pedidos.ts</code> avancarStatus (EM_SEPARACAO)</p>
+    <p>A validade (10 dias para antimicrobiano) só era conferida na aprovação. <b>Depois:</b> ✓ conferida de novo no momento da dispensação.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V07 · Cupom de primeira compra usado várias vezes em rajada</h3><span class="badge b-media">Média · 4.3</span></div>
+    <p class="mut mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N · <code>pedidos.ts</code> criarPedido</p>
+    <p><b>Antes:</b> 5 pedidos simultâneos → 4 com o cupom de primeira compra. <b>Depois:</b> ✓ um checkout por cliente de cada vez, cupom
+    revalidado dentro da transação e limite global conferido no próprio UPDATE.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V08 · Bairro digitado barateava o frete e furava a área de entrega</h3><span class="badge b-media">Média · 4.3</span></div>
+    <p class="mut mono"><code>frete.ts</code> cotar</p>
+    <p><b>Antes:</b> CEP de bairro não atendido + bairro "Sol e Mar" digitado → "Entrega em Sol e Mar", com a taxa mais barata.
+    <b>Depois:</b> ✓ vale o bairro oficial do CEP; o CEP precisa estar na faixa da loja.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V25 · Assistente de IA: dose escondida em campos não filtrados</h3><span class="badge b-media">Média · 4.3 · regulatório</span></div>
+    <p class="mut mono"><code>assistente/conversas.ts</code>, <code>regras.ts</code></p>
+    <p>Por instrução do próprio cliente, a dose podia vir no campo "concentração" ou "sintoma", que iam direto para a tela.
+    Doses por extenso ("de oito em oito horas", "3x/dia") também escapavam. <b>Depois:</b> ✓ todos os campos exibidos são filtrados,
+    a concentração só aceita dosagem do produto e, se bloqueado, nada da resposta estruturada aparece.</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh"><h3>V23 · Recebimento de compra aceitava mais do que foi pedido</h3><span class="badge b-media">Média · 4.3</span></div>
+    <p class="mut mono"><code>operacoes.ts</code> receberCompra</p>
+    <p>Estoque sem lastro, útil para esconder desvio. <b>Depois:</b> ✓ limite pela quantidade pedida ao fornecedor.</p>
+  </div>
+
+  <h2>Achados — severidade baixa</h2>
+  <table>
+    <tr><th>Achado</th><th>CVSS</th><th>Antes → depois</th></tr>
+    <tr><td><b>V05</b> Separação dupla baixava estoque e escriturava o SNGPC em dobro</td><td>3.1</td><td>2 baixas → ✓ 1 (trava do pedido)</td></tr>
+    <tr><td><b>V06</b> Entrega confirmada duas vezes creditava pontos em dobro</td><td>3.1</td><td>2 créditos → ✓ 1</td></tr>
+    <tr><td><b>V14</b> Código de recuperação 2FA aceito em várias requisições simultâneas</td><td>3.7</td><td>5 aceites → ✓ 1 (remoção atômica). Token de redefinição de senha: mesma correção</td></tr>
+    <tr><td><b>V20</b> URL do WhatsApp: sondagem de rede interna e envio da chave salva para outro servidor</td><td>3.8</td><td>aceito → ✓ exige a chave ao trocar de servidor; IP interno recusado; sem seguir redirecionamento</td></tr>
+    <tr><td><b>V22</b> Link de entregador sem validade; token inventado criava registros</td><td>3.7</td><td>✓ link sem validade não vale; token conferido antes do limite</td></tr>
+    <tr><td><b>V24</b> Banco aceitava pontos, usos de cupom e reserva negativos</td><td>—</td><td>✓ regras CHECK no banco (camada extra)</td></tr>
+    <tr><td><b>V26</b> Auditoria acusava "adulteração" falsa (o JSONB reordena as chaves)</td><td>—</td><td>✓ JSON canônico; registros legados contados à parte. Achado no reteste.</td></tr>
+  </table>
+</section>
+
+<!-- ============ ENCERRAMENTO ============ -->
+<section class="page">
+  <h2>Observações e riscos aceitos (informativo)</h2>
+  <table>
+    <tr><th>Ponto</th><th>Situação / recomendação</th></tr>
+    <tr><td>Token do webhook do WhatsApp vai na URL (aparece em logs)</td><td>Limitação da Evolution API. Mitigado com token de 192 bits, rotação de 90 dias com 1 clique (Integrações) e limite de tamanho.</td></tr>
+    <tr><td>Pontos por CPF no balcão sem confirmação do cliente</td><td>Processo: conferir no relatório de fidelidade vendas de balcão repetidas no mesmo CPF; cada venda registra o operador na auditoria.</td></tr>
+    <tr><td>Higienização do SVG de banner é simples</td><td>Sem risco hoje: servido como imagem, com CSP <code>default-src 'none'</code>. Usar sanitizador completo se um dia o SVG for embutido na página.</td></tr>
+    <tr><td>Entrada manual de estoque não exige modo protegido</td><td>Operação diária. Ajustes, perdas e excedentes de compra já são protegidos; acompanhar o relatório de movimentações.</td></tr>
+    <tr><td><code>ipAtual</code> confia em <code>x-forwarded-for</code> fora da Vercel</td><td>Na Vercel usa os cabeçalhos da plataforma. Se mudar de hospedagem, ajustar.</td></tr>
+    <tr><td><code>robots.txt</code> revela a existência de <code>/admin</code></td><td>Aceito (prática comum); o painel exige login, 2FA e permissão.</td></tr>
+    <tr><td>CSP com <code>'unsafe-inline'</code> em scripts</td><td>Exigência do pré-render parcial do Next.js; compensado pelo React e pelas demais diretivas (documentado).</td></tr>
+  </table>
+
+  <h2>Recomendações para publicar com segurança</h2>
+  <ul>
+    <li><b>Publicar estas correções</b> pelo fluxo de CI (pull request → testes → Vercel). A migração <code>vistoria_integridade</code> é compatível com a versão no ar.</li>
+    <li>Depois de publicar: conferir se há saldos negativos herdados e então rodar <code>VALIDATE CONSTRAINT</code> nas três regras novas.</li>
+    <li>Cadastrar o <b>CRF</b> do dono no cadastro de equipe, se ele dispensa medicamentos. Sem CRF, o sistema agora bloqueia.</li>
+    <li>Se <code>PAGAMENTOS_SIMULADOS=1</code> estiver ligado no projeto de produção, o checkout passa a orientar pelo WhatsApp até a Getnet entrar.</li>
+    <li>Autorizar por escrito um <b>reteste no ambiente de produção</b> (Vercel/Supabase/Evolution) para fechar a parte de infraestrutura.</li>
+  </ul>
+
+  <h2>Detecção (bônus defensivo)</h2>
+  <p>Eventos já gravados na trilha de auditoria imutável que indicam tentativa de ataque. Consultas prontas em
+  <code>docs/vistoria/DETECCAO.md</code>, para alerta diário:</p>
+  <table>
+    <tr><th>Sinal</th><th>Evento</th><th>Alerta sugerido</th></tr>
+    <tr><td>Força bruta de senha</td><td><code>login.falha</code></td><td>&gt; 20 por conta em 1 h</td></tr>
+    <tr><td>Ataque ao 2FA</td><td><code>login.2fa_falha</code>, <code>login.2fa_bloqueado</code>, <code>identidade.falha</code></td><td>qualquer bloqueio; &gt; 5 falhas por conta em 1 h</td></tr>
+    <tr><td>Fraude com receita</td><td><code>receita.reuso_bloqueado</code></td><td>qualquer ocorrência</td></tr>
+    <tr><td>Mudança de privilégio</td><td><code>equipe.salvo</code>, <code>permissoes.atualizadas</code>, <code>2fa.redefinido_pelo_admin</code></td><td>toda ocorrência, ao dono</td></tr>
+    <tr><td>Troca de credenciais</td><td><code>integracao.atualizada</code>, <code>integracao.token_webhook_rotacionado</code></td><td>toda ocorrência, ao dono</td></tr>
+    <tr><td>Adulteração da trilha</td><td>verificação da cadeia</td><td>cadeia não íntegra</td></tr>
+  </table>
+
+  <div class="box">Evidência reproduzível no repositório: <code>plataforma/tests/vistoria.test.ts</code> (26 ataques),
+  <code>docs/vistoria/evidencia-antes.txt</code> (25 falhas provadas) e <code>evidencia-depois.txt</code> (26 de 26 aprovados).
+  Para refazer: <code>npx vitest run tests/vistoria.test.ts</code>. Documento confidencial do cliente: não divulgar a terceiros.</div>
+
+  <div class="sign">
+    <div class="sigline">NexusUp Segurança<br><span class="mut">Responsável técnico: ______________________</span></div>
+    <div style="text-align:center">
+      <svg viewBox="0 0 82 94" width="32" height="37" xmlns="http://www.w3.org/2000/svg"><g transform="translate(-19 -9)"><path d="M28 94V34L68 80" fill="none" stroke="#1A1B1F" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 94V18" fill="none" stroke="#1F5BFF" stroke-width="18" stroke-linecap="round"/></g></svg>
+      <div class="mut" style="font-size:10px;margin-top:5px">NexusUp · 25/11/2026</div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -22,6 +22,7 @@ export async function evolution<T = unknown>(caminho: string, init: { method?: s
     body: init.body ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(20_000),
     cache: 'no-store',
+    redirect: 'error', // um redirecionamento poderia levar a chave para outro servidor (V20)
   }).catch((e: Error) => { throw new ErroNegocio(`Servidor do WhatsApp não respondeu (${e.message}).`); });
   const texto = await r.text();
   let dados: unknown = texto;

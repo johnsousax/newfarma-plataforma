@@ -58,7 +58,12 @@ export function validarSenhaForte(senha: string) {
 /** Verificação em duas etapas obrigatória para a equipe (desligável só com EXIGIR_2FA_EQUIPE=0). */
 export const exige2faEquipe = () => process.env.EXIGIR_2FA_EQUIPE !== '0';
 
-async function criarSessao(usuarioId: string, opcoes: { mfaPendente?: boolean; equipe?: boolean } = {}) {
+/**
+ * eautenticado: a sessão nasce com as ações sensíveis liberadas — só quando a pessoa ACABOU de provar a
+ * identidade completa (senha, e o código do autenticador se tiver 2FA). Sessões criadas por cadastro ou
+ * troca de senha nascem travadas (V13 da vistoria).
+ */
+async function criarSessao(usuarioId: string, opcoes: { mfaPendente?: boolean; equipe?: boolean; reautenticado?: boolean } = {}) {
   const token = tokenAleatorio();
   const duracao = opcoes.equipe ? SESSAO_EQUIPE.maximaMs : config.sessaoDias * 86_400_000;
   const expiraEm = new Date(Date.now() + (opcoes.mfaPendente ? 10 * 60_000 : duracao));
@@ -66,7 +71,7 @@ async function criarSessao(usuarioId: string, opcoes: { mfaPendente?: boolean; e
   await db.sessao.create({
     data: {
       tokenHash: sha256(token), usuarioId, expiraEm, ip: await ipAtual(), userAgent: h.get('user-agent')?.slice(0, 200),
-      mfaPendente: !!opcoes.mfaPendente, reautenticadoEm: opcoes.mfaPendente ? null : new Date(),
+      mfaPendente: !!opcoes.mfaPendente, reautenticadoEm: !opcoes.mfaPendente && opcoes.reautenticado ? new Date() : null,
     },
   });
   (await cookies()).set(COOKIE_SESSAO, token, { httpOnly: true, secure: config.producao, sameSite: 'lax', path: '/', expires: expiraEm });
@@ -89,16 +94,26 @@ export type ResultadoEntrar = { usuario: { id: string; papel: Papel }; precisaSe
 export async function entrar(email: string, senha: string): Promise<ResultadoEntrar> {
   const ip = await ipAtual();
   await limitarTaxa(`login:${ip}`, 20, 10 * 60_000);
-  const u = await db.usuario.findUnique({ where: { email: email.toLowerCase().trim() } });
+  const emailNorm = email.toLowerCase().trim();
+  // Por e-mail + IP, ANTES de saber se a conta existe (mesma resposta para todos os e-mails)
+  await limitarTaxa(`login-email:${sha256(emailNorm)}:${ip}`, 5, 15 * 60_000);
+  const u = await db.usuario.findUnique({ where: { email: emailNorm } });
   if (!u || !u.ativo) {
     verificarSenha(senha, SENHA_FALSA); // tempo constante: não revela se o e-mail existe
     throw new ErroNegocio('E-mail ou senha inválidos.', 401);
   }
-  if (u.bloqueadoAte && u.bloqueadoAte > new Date()) throw new ErroNegocio('Conta temporariamente bloqueada por tentativas inválidas. Tente em 15 minutos.', 423);
-  if (!verificarSenha(senha, u.senhaHash)) {
-    const n = u.tentativasFalhas + 1;
-    await db.usuario.update({ where: { id: u.id }, data: { tentativasFalhas: n, bloqueadoAte: n >= 5 ? new Date(Date.now() + 15 * 60_000) : null } });
-    await auditar('login.falha', { usuarioId: u.id, ip });
+  // Conta bloqueada responde igual a senha errada (não revela que o e-mail existe — V15) e a senha é
+  // conferida mesmo assim (tempo constante). O bloqueio é por conta + IP: quem erra de um endereço não
+  // tranca o dono, que entra de outro; um teto por conta (50/h) segura ataque distribuído.
+  const bloqueado = u.bloqueadoAte && u.bloqueadoAte > new Date();
+  const senhaOk = verificarSenha(senha, u.senhaHash);
+  if (bloqueado || !senhaOk) {
+    if (!senhaOk) {
+      // Incremento atômico: rajadas paralelas contam todas (V15)
+      const r = await db.usuario.update({ where: { id: u.id }, data: { tentativasFalhas: { increment: 1 } }, select: { tentativasFalhas: true } });
+      if (r.tentativasFalhas >= 50) await db.usuario.update({ where: { id: u.id }, data: { bloqueadoAte: new Date(Date.now() + 15 * 60_000), tentativasFalhas: 0 } });
+      await auditar('login.falha', { usuarioId: u.id, ip });
+    }
     throw new ErroNegocio('E-mail ou senha inválidos.', 401);
   }
   await db.usuario.update({ where: { id: u.id }, data: { tentativasFalhas: 0, bloqueadoAte: null } });
@@ -108,7 +123,7 @@ export async function entrar(email: string, senha: string): Promise<ResultadoEnt
     await auditar('login.senha_ok_aguardando_2fa', { usuarioId: u.id, ip });
     return { usuario: u, precisaSegundoFator: true };
   }
-  await criarSessao(u.id, { equipe });
+  await criarSessao(u.id, { equipe, reautenticado: true });
   await auditar('login.sucesso', { usuarioId: u.id, ip });
   await avisarNovoDispositivo(u, ip);
   return { usuario: u, precisaSegundoFator: false };
@@ -131,8 +146,9 @@ export async function conferirSegundoFator(usuarioId: string, codigo: string): P
   }
   const h = indiceRecuperacao(codigo);
   if (normalizarRecuperacao(codigo).length === 10 && u.codigosRecuperacao.includes(h)) {
-    await db.usuario.update({ where: { id: usuarioId }, data: { codigosRecuperacao: u.codigosRecuperacao.filter((x) => x !== h) } });
-    return 'recuperacao';
+    // Consumo atômico: só uma requisição remove o código (V14)
+    const n = await db.$executeRaw`UPDATE "Usuario" SET "codigosRecuperacao" = array_remove("codigosRecuperacao", ${h}) WHERE id = ${usuarioId} AND ${h} = ANY("codigosRecuperacao")`;
+    return n ? 'recuperacao' : null;
   }
   return null;
 }
@@ -146,6 +162,8 @@ export async function concluirSegundoFator(codigo: string) {
   const token = jar.get(COOKIE_SESSAO)?.value;
   const s = token ? await db.sessao.findUnique({ where: { tokenHash: sha256(token) }, include: { usuario: true } }) : null;
   if (!s || !s.mfaPendente || s.expiraEm < new Date() || !s.usuario.ativo) throw new ErroNegocio('Sua verificação expirou. Entre com e-mail e senha de novo.', 401);
+  // Teto por CONTA (não só por sessão/IP): refazer o login de outro IP não renova as tentativas
+  await limitarTaxa(`2fa-conta:${s.usuarioId}`, 15, 15 * 60_000);
   const tipo = await conferirSegundoFator(s.usuarioId, codigo);
   if (!tipo) {
     const n = s.tentativasMfa + 1;
@@ -161,7 +179,7 @@ export async function concluirSegundoFator(codigo: string) {
   }
   // Troca o token (a sessão pendente não é promovida: evita fixação de sessão)
   await db.sessao.delete({ where: { id: s.id } });
-  await criarSessao(s.usuarioId, { equipe: EQUIPE.includes(s.usuario.papel) });
+  await criarSessao(s.usuarioId, { equipe: EQUIPE.includes(s.usuario.papel), reautenticado: true });
   await auditar(tipo === 'recuperacao' ? 'login.sucesso_codigo_recuperacao' : 'login.sucesso', { usuarioId: s.usuarioId, ip, detalhes: { segundoFator: tipo } });
   await avisarNovoDispositivo(s.usuario, ip);
   return { papel: s.usuario.papel, restantesRecuperacao: tipo === 'recuperacao' ? s.usuario.codigosRecuperacao.length - 1 : null };
@@ -288,6 +306,15 @@ export async function usuarioDaApi(p: Permissao, opcoes: { sensivel?: boolean } 
   if (!(await temPermissao(u.papel, p))) return nega('Sem permissão.');
   if (opcoes.sensivel && (!s.reautenticadoEm || Date.now() - s.reautenticadoEm.getTime() > JANELA_REAUTENTICACAO_MS)) return nega(MSG_REAUTENTICAR);
   return { u };
+}
+
+/**
+ * Isolamento entre lojas (V02): quem é de uma loja só mexe em registros dela. O Administrador (dono)
+ * e a equipe sem loja fixa (rede) enxergam todas.
+ */
+export function garantirLoja(u: { papel: Papel; lojaId: string | null }, lojaId: string | null | undefined) {
+  if (u.papel === 'ADMIN' || !u.lojaId) return;
+  if (lojaId !== u.lojaId) throw new ErroNegocio('Registro de outra loja.', 403);
 }
 
 /** Loja que o usuário da equipe enxerga (admin vê todas; demais, a própria). */

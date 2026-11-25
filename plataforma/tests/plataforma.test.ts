@@ -131,7 +131,8 @@ describe('ANVISA', () => {
     const { pedido } = await criarPedido(cliente, (await carrinhoAtual())!, { modalidade: 'RETIRADA', lojaId: loja.id }, 'ip');
     const { enviarReceita } = await import('@/server/receitas');
     const velha = new Date(Date.now() - 15 * 86_400_000).toISOString().slice(0, 10);
-    const r = await enviarReceita(cliente, pedido.id, new File([PNG], 'r.png', { type: 'image/png' }), { prescritor: 'Dr. X', registro: 'CRM-SP 99999', dataEmissao: velha }, 'ip');
+    const unica = new Uint8Array([...PNG.slice(0, 8), ...crypto.getRandomValues(new Uint8Array(64))]); // receita própria deste pedido
+    const r = await enviarReceita(cliente, pedido.id, new File([unica], 'r.png', { type: 'image/png' }), { prescritor: 'Dr. X', registro: 'CRM-SP 99999', dataEmissao: velha }, 'ip');
     await expect(avaliarReceita(await usuario(FARM), r.id, true, '', 'ip')).rejects.toThrow(/vencida/);
   });
 
@@ -326,7 +327,10 @@ describe('PDV e caixa', () => {
     await db.caixaSessao.updateMany({ where: { operadorId: admin.id, status: 'ABERTO' }, data: { status: 'FECHADO' } });
     const caixa = await abrirCaixa(admin, 0);
     expect(caixa.lojaId).toBe(loja.id);
-    const r = await venderBalcao(admin, { itens: [{ produtoId: amox.id, quantidade: 1 }], metodo: 'PIX', receitaConferida: true, registroPrescritor: 'CRM-MA 123456' });
+    const venda = { itens: [{ produtoId: amox.id, quantidade: 1 }], metodo: 'PIX' as const, receitaConferida: true, registroPrescritor: 'CRM-MA 123456' };
+    // Sem CRF o dono não dispensa antimicrobiano (RDC 44/2009 — vistoria V10); com CRF cadastrado, sim
+    await expect(venderBalcao(admin, venda)).rejects.toThrow(/CRF/);
+    const r = await venderBalcao({ ...admin, crf: 'CRF-MA 99999' }, venda);
     expect(r.total).toBeGreaterThan(0);
     await fecharCaixa(admin, 0);
   });

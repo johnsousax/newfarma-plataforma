@@ -9,6 +9,11 @@ export async function enviarEmail(para: string, assunto: string, texto: string) 
   const chave = process.env.RESEND_API_KEY;
   const de = process.env.EMAIL_REMETENTE || `${FARMACIA.nome} <nao-responda@newpopularfarma.com.br>`;
   if (!chave) {
+    // Em produção, NUNCA registrar o corpo (pode ter link de redefinição de senha — V18)
+    if (process.env.NODE_ENV === 'production') {
+      console.error(`[e-mail] NÃO enviado (RESEND_API_KEY ausente): ${assunto}`);
+      return { enviado: false };
+    }
     console.info(`\n[e-mail não enviado — configure RESEND_API_KEY]\nPara: ${para}\nAssunto: ${assunto}\n${texto}\n`);
     return { enviado: false };
   }

@@ -61,6 +61,9 @@ export async function enviarReceitaAcao(_: unknown, form: FormData) {
 export async function cancelarPedidoAcao(pedidoId: string) {
   return executar(async () => {
     const u = await exigirUsuario();
+    // Ação do CLIENTE para o próprio pedido. A equipe cancela pelo painel, com permissão e modo protegido (V01)
+    if (u.papel !== 'CLIENTE') throw new ErroNegocio('Cancele pelo painel (Pedidos), com a permissão de cancelamento.', 403);
+    await limitarTaxa(`cancelar:${u.id}`, 20, 10 * 60_000);
     await cancelarPedido(z.string().uuid().parse(pedidoId), 'solicitado pelo cliente', { usuario: u }, await ipAtual());
     refresh();
   }, 'Pedido cancelado.');

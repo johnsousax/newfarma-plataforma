@@ -15,11 +15,26 @@ type Entrada = { usuarioId?: string | null; alvo?: string | null; ip?: string | 
  * Além disso, o banco recusa UPDATE/DELETE na tabela (migração auditoria_imutavel).
  */
 const PREFIXO = 'h2:';
-const assinar = (base: unknown) => `${PREFIXO}${chaveiro.atual.id}:${hmacHex(chaveiro.atual.auditoria, JSON.stringify(base))}`;
+
+/**
+ * JSON canônico (chaves em ordem alfabética, em todos os níveis). O Postgres guarda detalhes como JSONB,
+ * que REORDENA as chaves: com JSON.stringify comum, o hash recalculado na conferência não batia com o
+ * gravado sempre que o detalhe tinha mais de um campo, e a cadeia acusava adulteração falsa (achado da vistoria).
+ */
+export function jsonCanonico(v: unknown): string {
+  const ordenar = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(ordenar);
+    if (x && typeof x === 'object' && !(x instanceof Date)) return Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, ordenar((x as Record<string, unknown>)[k])]));
+    return x;
+  };
+  return JSON.stringify(ordenar(JSON.parse(JSON.stringify(v ?? null))));
+}
+
+const assinar = (base: unknown) => `${PREFIXO}${chaveiro.atual.id}:${hmacHex(chaveiro.atual.auditoria, jsonCanonico(base))}`;
 function conferirAssinatura(base: unknown, hash: string) {
   const [, id, hex] = hash.split(':');
   const v = id ? chaveiro.porId(id) : null;
-  return !!v && hex === hmacHex(v.auditoria, JSON.stringify(base));
+  return !!v && hex === hmacHex(v.auditoria, jsonCanonico(base));
 }
 
 /**
@@ -39,13 +54,17 @@ export async function auditar(acao: string, e: Entrada = {}, tx?: Tx) {
   return db.$transaction(run);
 }
 
-export type ResultadoCadeia = { integra: boolean; total: number; falhaEm: number | null; ultimoHash: string | null };
+/** 
+aoVerificaveis: registros ANTIGOS (SHA-256 puro, antes desta versão) cujo detalhe tem várias chaves — a ordem
+ * original das chaves se perdeu no JSONB e não dá para recalcular o hash. Ficam contados à parte, sem quebrar a cadeia. */
+export type ResultadoCadeia = { integra: boolean; total: number; falhaEm: number | null; ultimoHash: string | null; naoVerificaveis: number };
 
 /** Recalcula a cadeia inteira (em blocos) e aponta o primeiro registro adulterado, se houver. */
 export async function verificarCadeia(): Promise<ResultadoCadeia> {
   let anterior = 'GENESIS';
   let total = 0;
   let jaAssinado = false;
+  let naoVerificaveis = 0;
   let cursor = 0;
   for (;;) {
     const bloco = await db.auditoria.findMany({ where: { seq: { gt: cursor } }, orderBy: { seq: 'asc' }, take: 2000 });
@@ -54,12 +73,19 @@ export async function verificarCadeia(): Promise<ResultadoCadeia> {
       total++;
       const base = { acao: r.acao, usuarioId: r.usuarioId, alvo: r.alvo, ip: r.ip, detalhes: r.detalhes ?? null, criadoEm: r.criadoEm.toISOString(), hashAnterior: r.hashAnterior };
       const assinado = r.hash.startsWith(PREFIXO);
-      const ok = r.hashAnterior === anterior && (assinado ? conferirAssinatura(base, r.hash) : !jaAssinado && sha256(JSON.stringify(base)) === r.hash);
-      if (!ok) return { integra: false, total, falhaEm: r.seq, ultimoHash: anterior };
+      let ok: boolean;
+      if (assinado) ok = r.hashAnterior === anterior && conferirAssinatura(base, r.hash);
+      else {
+        const legadoOk = sha256(JSON.stringify(base)) === r.hash;
+        const multiChave = !!r.detalhes && typeof r.detalhes === 'object' && !Array.isArray(r.detalhes) && Object.keys(r.detalhes).length > 1;
+        if (!legadoOk && multiChave && !jaAssinado && r.hashAnterior === anterior) naoVerificaveis++;
+        ok = r.hashAnterior === anterior && !jaAssinado && (legadoOk || multiChave);
+      }
+      if (!ok) return { integra: false, total, falhaEm: r.seq, ultimoHash: anterior, naoVerificaveis };
       jaAssinado ||= assinado;
       anterior = r.hash;
     }
     cursor = bloco[bloco.length - 1].seq;
   }
-  return { integra: true, total, falhaEm: null, ultimoHash: total ? anterior : null };
+  return { integra: true, total, falhaEm: null, ultimoHash: total ? anterior : null, naoVerificaveis };
 }

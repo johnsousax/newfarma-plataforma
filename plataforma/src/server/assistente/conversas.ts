@@ -7,7 +7,7 @@ import { enriquecer } from '../catalogo';
 import { configuracoes } from '../configuracoes';
 import { normalizar } from '@/lib/texto';
 import { consultarIA, AssistenteIndisponivel, type RespostaAssistente, type Imagem } from './ia';
-import { detectarEmergencia, respostaEmergencia, verificarResposta, RESPOSTA_SEGURA } from './regras';
+import { detectarEmergencia, respostaEmergencia, verificarResposta, RESPOSTA_SEGURA, verificarCamposAssistente } from './regras';
 import type { UsuarioSessao } from '../auth';
 import type { AutorMensagem, Classificacao } from '@/generated/prisma/enums';
 
@@ -170,6 +170,9 @@ export async function perguntar(u: UsuarioSessao, entrada: { texto: string; arqu
   let bloqueio: string | undefined;
   const v = verificarResposta(resposta);
   if (!v.ok) { bloqueio = v.motivo; resposta = RESPOSTA_SEGURA; }
+  // Todos os campos exibidos (nome, princípio ativo, concentração, sintoma…) — V25
+  const vt = verificarCamposAssistente(r);
+  if (!vt.ok) { bloqueio ??= vt.motivo; resposta = RESPOSTA_SEGURA; }
   const medicamentos = r.medicamentos.slice(0, 8).map((m) => {
     const vm = m.indicacao ? verificarResposta(m.indicacao) : { ok: true as const };
     if (!vm.ok) bloqueio ??= vm.motivo;
@@ -190,7 +193,8 @@ export async function perguntar(u: UsuarioSessao, entrada: { texto: string; arqu
   }
 
   const encaminhar = r.encaminhar_farmaceutico || !!bloqueio || !r.resposta.trim();
-  await salvar(conversa.id, 'ASSISTENTE', resposta, { dados: { medicamentos, produtos, sugestoes, informacoes, encaminhado: encaminhar }, bloqueadaPorRegra: bloqueio });
+  // Bloqueado: nada da resposta estruturada vai para a tela (a dose poderia estar em qualquer campo)
+  await salvar(conversa.id, 'ASSISTENTE', resposta, { dados: { medicamentos: bloqueio ? [] : medicamentos, produtos, sugestoes, informacoes: bloqueio ? [] : informacoes, encaminhado: encaminhar }, bloqueadaPorRegra: bloqueio });
   if (encaminhar) {
     await db.conversa.update({ where: { id: conversa.id }, data: { status: 'AGUARDANDO_FARMACEUTICO', motivoEncaminhamento: (bloqueio ? `Bloqueio automático: ${bloqueio}` : r.motivo_encaminhamento)?.slice(0, 200) ?? 'Dúvida sobre o caso do cliente' } });
   }

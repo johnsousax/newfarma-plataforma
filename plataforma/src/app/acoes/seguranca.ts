@@ -14,6 +14,12 @@ import { FARMACIA } from '@/lib/farmacia';
 
 const COOKIE_CONFIG = 'fx_totp_novo';
 
+/** Quem não é Administrador não derruba nem zera o 2FA de um Administrador (V03). */
+async function somenteAdminMexeEmAdmin(papelAtor: string, alvoId: string) {
+  const alvo = await db.usuario.findUnique({ where: { id: alvoId }, select: { papel: true } });
+  if (alvo?.papel === 'ADMIN' && papelAtor !== 'ADMIN') throw new ErroNegocio('Somente o Administrador mexe no acesso de um Administrador.', 403);
+}
+
 /** Passo 1: gera um segredo novo (ainda não ativo) e devolve o QR Code para escanear. */
 export async function iniciarConfiguracao2fa() {
   return executar(async () => {
@@ -113,6 +119,7 @@ export async function encerrarSessoesDeAcao(usuarioId: string) {
     const { exigirPermissaoSensivel } = await import('@/server/auth');
     const adm = await exigirPermissaoSensivel('equipe');
     const alvo = z.string().uuid().parse(usuarioId);
+    await somenteAdminMexeEmAdmin(adm.papel, alvo);
     const r = await db.sessao.deleteMany({ where: { usuarioId: alvo } });
     await auditar('sessao.encerradas_pelo_admin', { usuarioId: adm.id, alvo, ip: await ipAtual(), detalhes: { quantidade: r.count } });
     refresh();
@@ -126,6 +133,7 @@ export async function redefinir2faDeAcao(usuarioId: string) {
     const adm = await exigirPermissaoSensivel('equipe');
     const alvo = z.string().uuid().parse(usuarioId);
     if (alvo === adm.id) throw new ErroNegocio('Para o seu próprio acesso use Minha conta › Segurança.');
+    await somenteAdminMexeEmAdmin(adm.papel, alvo);
     await db.$transaction([
       db.usuario.update({ where: { id: alvo }, data: { totpSegredoCifrado: null, totpAtivoEm: null, totpUltimoPasso: null, codigosRecuperacao: [] } }),
       db.sessao.deleteMany({ where: { usuarioId: alvo } }),

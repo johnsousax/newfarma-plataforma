@@ -8,9 +8,18 @@ import { cobrar, type DadosPagamento } from './pagamentos';
 import { resumir, type CarrinhoCompleto } from './carrinho';
 import { cotar } from './frete';
 import { REGRAS, STATUS_PEDIDO, nivelFidelidade } from '@/lib/dominio';
-import type { UsuarioSessao } from './auth';
+import { garantirLoja, type UsuarioSessao } from './auth';
 import type { Modalidade, StatusPedido } from '@/generated/prisma/enums';
 import type { Prisma } from '@/generated/prisma/client';
+
+/**
+ * Trava a linha do pedido até o fim da transação. Toda mudança de status passa por aqui: duas operações
+ * simultâneas no mesmo pedido (cancelar duas vezes, separar duas vezes, entregar duas vezes) são
+ * serializadas e a segunda já enxerga o status novo (V04–V06 da vistoria).
+ */
+async function travarPedido(tx: Tx, pedidoId: string) {
+  await tx.$queryRaw`SELECT id FROM "Pedido" WHERE id = ${pedidoId} FOR UPDATE`;
+}
 
 async function evento(tx: Tx, pedidoId: string, status: StatusPedido, descricao: string, usuarioId?: string | null) {
   await tx.pedidoEvento.create({ data: { pedidoId, status, descricao, usuarioId: usuarioId ?? null } });
@@ -63,6 +72,13 @@ export async function criarPedido(usuario: UsuarioSessao, carrinho: CarrinhoComp
   const statusInicial: StatusPedido = r.exigeReceita ? 'AGUARDANDO_RECEITA' : 'AGUARDANDO_PAGAMENTO';
 
   const resultado = await db.$transaction(async (tx) => {
+    // Um checkout por cliente de cada vez: compras em rajada não reaproveitam o mesmo cupom (V07)
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'checkout:' + usuario.id}))`;
+    if (r.cupomId && r.cupomCodigo) {
+      const { avaliarCupom } = await import('./carrinho');
+      const v = await avaliarCupom(r.cupomCodigo, r.subtotal - r.descontoPromocoes, usuario.id);
+      if ('erro' in v) throw new ErroNegocio(`Cupom ${r.cupomCodigo}: ${v.erro}`);
+    }
     const pedido = await tx.pedido.create({
       data: {
         usuarioId: usuario.id, lojaId: opcao.lojaId, canal: 'SITE', status: statusInicial, modalidade: d.modalidade, enderecoEntrega: endereco,
@@ -83,7 +99,11 @@ export async function criarPedido(usuario: UsuarioSessao, carrinho: CarrinhoComp
     });
     await evento(tx, pedido.id, statusInicial, r.exigeReceita ? 'Pedido criado. Aguardando envio da receita.' : 'Pedido criado.', usuario.id);
 
-    if (r.cupomId) await tx.cupom.update({ where: { id: r.cupomId }, data: { usos: { increment: 1 } } });
+    if (r.cupomId) {
+      // Limite global do cupom conferido no próprio UPDATE (vale entre clientes diferentes ao mesmo tempo)
+      const ok = await tx.$executeRaw`UPDATE "Cupom" SET usos = usos + 1 WHERE id = ${r.cupomId} AND ("usoMaximo" IS NULL OR usos < "usoMaximo")`;
+      if (!ok) throw new ErroNegocio('Este cupom esgotou.');
+    }
     if (r.pontosUsados) {
       const ok = await tx.usuario.updateMany({ where: { id: usuario.id, pontos: { gte: r.pontosUsados } }, data: { pontos: { decrement: r.pontosUsados } } });
       if (!ok.count) throw new ErroNegocio('Saldo de pontos insuficiente.');
@@ -113,6 +133,7 @@ export async function marcarPago(tx: Tx, pedidoId: string, usuarioId?: string | 
 /** Pagamento iniciado pelo cliente (após receita aprovada, ou nova tentativa após recusa). */
 export async function pagarPedido(usuario: UsuarioSessao, pedidoId: string, dados: DadosPagamento, ip: string) {
   return db.$transaction(async (tx) => {
+    await travarPedido(tx, pedidoId);
     const pedido = await tx.pedido.findFirst({ where: { id: pedidoId, usuarioId: usuario.id } });
     if (!pedido) throw new ErroNegocio('Pedido não encontrado.', 404);
     if (pedido.status !== 'AGUARDANDO_PAGAMENTO') throw new ErroNegocio(`Este pedido não está aguardando pagamento (${STATUS_PEDIDO[pedido.status].rotulo}).`, 409);
@@ -127,6 +148,8 @@ export async function pagarPedido(usuario: UsuarioSessao, pedidoId: string, dado
 /** Confirmação de PIX (no real chega por webhook assinado do PSP). */
 export async function confirmarPix(pagamentoId: string, origem: string) {
   return db.$transaction(async (tx) => {
+    const pg0 = await tx.pagamento.findUnique({ where: { id: pagamentoId }, select: { pedidoId: true } });
+    if (pg0) await travarPedido(tx, pg0.pedidoId);
     const pg = await tx.pagamento.findUnique({ where: { id: pagamentoId } });
     if (!pg || pg.metodo !== 'PIX') throw new ErroNegocio('Pagamento não encontrado.', 404);
     if (pg.status === 'APROVADO') return pg;
@@ -153,6 +176,7 @@ export function proximosStatus(status: StatusPedido, modalidade: Modalidade): St
 /** Equipe avança o pedido. Separação baixa o estoque (FEFO) e escritura antimicrobianos. */
 export async function avancarStatus(operador: UsuarioSessao, pedidoId: string, novo: StatusPedido, ip: string) {
   return db.$transaction(async (tx) => {
+    await travarPedido(tx, pedidoId);
     const pedido = await tx.pedido.findUnique({ where: { id: pedidoId }, include: { itens: true, receitas: true } });
     if (!pedido) throw new ErroNegocio('Pedido não encontrado.', 404);
     if (operador.lojaId && operador.papel !== 'ADMIN' && pedido.lojaId !== operador.lojaId) throw new ErroNegocio('Pedido de outra loja.', 403);
@@ -162,6 +186,16 @@ export async function avancarStatus(operador: UsuarioSessao, pedidoId: string, n
     const temPrescricao = pedido.itens.some((i) => REGRAS[i.classificacao].exigeReceita);
     if (novo === 'EM_SEPARACAO') {
       if (temPrescricao && operador.papel !== 'FARMACEUTICO' && operador.papel !== 'ADMIN') throw new ErroNegocio('Pedidos com medicamento sob prescrição só podem ser dispensados por farmacêutico.', 403);
+      // RDC 44/2009: quem dispensa prescrição precisa de CRF, inclusive o dono (V10)
+      if (temPrescricao && !operador.crf) throw new ErroNegocio('Cadastre o seu CRF (Equipe) para dispensar medicamento sob prescrição.', 403);
+      // A receita precisa estar válida NA DISPENSAÇÃO, não só quando foi aprovada (V11)
+      if (temPrescricao) {
+        const aprovada = pedido.receitas.find((r) => r.status === 'APROVADA');
+        if (!aprovada) throw new ErroNegocio('Pedido sem receita aprovada.', 409);
+        const { validadeReceita } = await import('./receitas');
+        const v = validadeReceita(aprovada.dataEmissao, pedido.itens.some((i) => i.classificacao === 'ANTIMICROBIANO'));
+        if (!v.valida) throw new ErroNegocio(`Receita vencida (validade de ${v.dias} dias). Peça uma nova receita ao cliente.`, 409);
+      }
       await baixar(tx, pedido.lojaId, pedido.itens, { pedidoId: pedido.id, usuarioId: operador.id });
       const receita = pedido.receitas.find((r) => r.status === 'APROVADA');
       for (const i of pedido.itens.filter((x) => REGRAS[x.classificacao].escrituracao)) {
@@ -201,14 +235,20 @@ const CANCELAVEL_EQUIPE: StatusPedido[] = ['AGUARDANDO_RECEITA', 'AGUARDANDO_PAG
 /** Cancela: libera a reserva, estorna pagamento, devolve pontos e o uso do cupom. */
 export async function cancelarPedido(pedidoId: string, motivo: string, quem: { usuario?: UsuarioSessao; sistema?: boolean }, ip?: string) {
   return db.$transaction(async (tx) => {
+    await travarPedido(tx, pedidoId);
     const pedido = await tx.pedido.findUnique({ where: { id: pedidoId }, include: { itens: true, pagamentos: true } });
     if (!pedido) throw new ErroNegocio('Pedido não encontrado.', 404);
+    if (pedido.status === 'CANCELADO') throw new ErroNegocio('Este pedido já foi cancelado.', 409);
     const u = quem.usuario;
     if (u && u.papel === 'CLIENTE') {
       if (pedido.usuarioId !== u.id) throw new ErroNegocio('Pedido não encontrado.', 404);
       if (!CANCELAVEL_CLIENTE.includes(pedido.status)) throw new ErroNegocio('Este pedido já está em separação e não pode mais ser cancelado pelo site. Fale com o SAC.');
-    } else if (!quem.sistema && !CANCELAVEL_EQUIPE.includes(pedido.status)) {
-      throw new ErroNegocio('Pedido já separado: o estoque foi baixado. Registre uma devolução em vez de cancelar.');
+    } else if (quem.sistema) {
+      // Rotina automática só cancela PIX não pago: se o pagamento chegou nesse meio-tempo, não mexe
+      if (pedido.status !== 'AGUARDANDO_PAGAMENTO') throw new ErroNegocio('Pedido não está mais aguardando pagamento.', 409);
+    } else {
+      if (!CANCELAVEL_EQUIPE.includes(pedido.status)) throw new ErroNegocio('Pedido já separado: o estoque foi baixado. Registre uma devolução em vez de cancelar.');
+      if (u) garantirLoja(u, pedido.lojaId);
     }
     await liberar(tx, pedido.lojaId, pedido.itens, { pedidoId: pedido.id, usuarioId: u?.id });
     for (const pg of pedido.pagamentos) {
@@ -231,7 +271,9 @@ export async function cancelarPedido(pedidoId: string, motivo: string, quem: { u
 export async function expirarPagamentosPendentes() {
   const vencidos = await db.pagamento.findMany({ where: { metodo: 'PIX', status: 'PENDENTE', pixExpiraEm: { lt: new Date() } }, select: { id: true, pedidoId: true } });
   for (const pg of vencidos) {
-    await db.pagamento.update({ where: { id: pg.id }, data: { status: 'EXPIRADO' } });
+    // Condicional: se o PIX foi confirmado neste meio-tempo, não sobrescreve o APROVADO
+    const r = await db.pagamento.updateMany({ where: { id: pg.id, status: 'PENDENTE' }, data: { status: 'EXPIRADO' } });
+    if (!r.count) continue;
     const pedido = await db.pedido.findUnique({ where: { id: pg.pedidoId }, select: { status: true } });
     if (pedido?.status === 'AGUARDANDO_PAGAMENTO') await cancelarPedido(pg.pedidoId, 'PIX não pago no prazo', { sistema: true }).catch((e) => console.error('[expirar pix]', e));
   }
@@ -243,6 +285,7 @@ export const alocacoesDe = (j: Prisma.JsonValue) => (Array.isArray(j) ? (j as un
 /** Entrega confirmada pelo motoboy (link do entregador, sem login). */
 export async function confirmarEntregaMotoboy(pedidoId: string, motoboyId: string) {
   return db.$transaction(async (tx) => {
+    await travarPedido(tx, pedidoId);
     const pedido = await tx.pedido.findUnique({ where: { id: pedidoId } });
     if (!pedido || pedido.motoboyId !== motoboyId) throw new ErroNegocio('Pedido não está com você.', 404);
     if (pedido.status !== 'SAIU_PARA_ENTREGA') throw new ErroNegocio('Este pedido não está em rota.', 409);

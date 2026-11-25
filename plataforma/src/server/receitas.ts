@@ -3,7 +3,8 @@ import { db } from './db';
 import { config } from './config';
 import { ErroNegocio } from './erros';
 import { auditar } from './auditoria';
-import { cifrar, cifrarBytes, decifrar, decifrarBytes } from './cripto';
+import { cifrar, cifrarBytes, decifrar, decifrarBytes, hmacHex } from './cripto';
+import { garantirLoja } from './auth';
 import { REGRAS } from '@/lib/dominio';
 import type { UsuarioSessao } from './auth';
 
@@ -32,10 +33,18 @@ export async function enviarReceita(usuario: UsuarioSessao, pedidoId: string, ar
   if (Number.isNaN(emissao.getTime()) || emissao > new Date()) throw new ErroNegocio('Data de emissão inválida.');
   if (dados.prescritor.trim().length < 3) throw new ErroNegocio('Informe o nome do prescritor.');
 
+  // Retenção (RDC 471/2021): a mesma receita não serve para outro pedido. Impressão digital do arquivo com
+  // chave (não revela o conteúdo) comparada com receitas de outros pedidos não cancelados (V09).
+  const arquivoHash = hmacHex(config.chaves.indice, Buffer.concat([Buffer.from('receita:'), bytes]));
+  const reuso = await db.receita.findFirst({ where: { arquivoHash, pedidoId: { not: pedidoId }, pedido: { status: { not: 'CANCELADO' } } }, select: { id: true } });
+  if (reuso) {
+    await auditar('receita.reuso_bloqueado', { usuarioId: usuario.id, alvo: pedidoId, ip });
+    throw new ErroNegocio('Esta receita já foi usada em outro pedido. Antimicrobianos e medicamentos sob prescrição exigem uma receita por compra.');
+  }
   await db.receita.updateMany({ where: { pedidoId, status: 'PENDENTE' }, data: { status: 'REJEITADA', observacao: 'Substituída por novo envio' } });
   const r = await db.receita.create({
     data: {
-      pedidoId, usuarioId: usuario.id, arquivoCifrado: new Uint8Array(cifrarBytes(bytes)), mime: arquivo.type, tamanho: arquivo.size,
+      pedidoId, usuarioId: usuario.id, arquivoCifrado: new Uint8Array(cifrarBytes(bytes)), arquivoHash, mime: arquivo.type, tamanho: arquivo.size,
       prescritorCifrado: cifrar(dados.prescritor.trim().slice(0, 120)), registroPrescritor: registro, dataEmissao: emissao,
     },
   });
@@ -52,11 +61,15 @@ export function validadeReceita(dataEmissao: Date, temAntimicrobiano: boolean) {
 
 /** Farmacêutico com CRF ou o dono (Administrador, acesso total) avalia. Aprovação libera o pedido para pagamento. */
 export async function avaliarReceita(farm: UsuarioSessao, receitaId: string, aprovada: boolean, observacao: string, ip: string) {
-  if (!(farm.papel === 'ADMIN' || (farm.papel === 'FARMACEUTICO' && farm.crf))) throw new ErroNegocio('Somente farmacêutico com CRF cadastrado pode avaliar receitas.', 403);
+  // CRF exigido de qualquer avaliador, inclusive o dono (RDC 44/2009 — V10)
+  if (!((farm.papel === 'ADMIN' || farm.papel === 'FARMACEUTICO') && farm.crf)) throw new ErroNegocio('Somente farmacêutico com CRF cadastrado pode avaliar receitas.', 403);
   return db.$transaction(async (tx) => {
     const r = await tx.receita.findUnique({ where: { id: receitaId }, include: { pedido: { include: { itens: true } } } });
     if (!r) throw new ErroNegocio('Receita não encontrada.', 404);
     if (r.status !== 'PENDENTE') throw new ErroNegocio('Receita já avaliada.', 409);
+    // Ninguém aprova a receita da própria compra (segregação de funções — V10)
+    if (r.usuarioId === farm.id) throw new ErroNegocio('Você não pode avaliar a receita do seu próprio pedido. Peça a outro farmacêutico.', 403);
+    garantirLoja(farm, r.pedido.lojaId);
     const temAtm = r.pedido.itens.some((i) => i.classificacao === 'ANTIMICROBIANO');
     const v = validadeReceita(r.dataEmissao, temAtm);
     if (aprovada && !v.valida) throw new ErroNegocio(`Receita vencida: validade de ${v.dias} dias a partir da emissão.`);

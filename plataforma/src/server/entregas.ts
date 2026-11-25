@@ -5,7 +5,7 @@ import { ErroNegocio } from './erros';
 import { auditar } from './auditoria';
 import { avancarStatus } from './pedidos';
 import { normalizar } from '@/lib/texto';
-import type { UsuarioSessao } from './auth';
+import { garantirLoja, type UsuarioSessao } from './auth';
 
 export const novoToken = () => crypto.randomBytes(18).toString('base64url');
 
@@ -24,8 +24,9 @@ export async function salvarZona(d: { id?: string | null; lojaId: string; bairro
 export async function despachar(operador: UsuarioSessao, pedidoId: string, motoboyId: string, ip: string) {
   const m = await db.motoboy.findUnique({ where: { id: motoboyId } });
   if (!m?.ativo) throw new ErroNegocio('Motoboy inativo ou não encontrado.');
-  const p = await db.pedido.findUnique({ where: { id: pedidoId }, select: { status: true, modalidade: true } });
+  const p = await db.pedido.findUnique({ where: { id: pedidoId }, select: { status: true, modalidade: true, lojaId: true } });
   if (!p) throw new ErroNegocio('Pedido não encontrado.', 404);
+  garantirLoja(operador, p.lojaId);
   if (p.modalidade === 'RETIRADA') throw new ErroNegocio('Pedido de retirada não vai para entrega.');
   if (p.status === 'SAIU_PARA_ENTREGA') {
     // troca de motoboy em rota
@@ -42,7 +43,8 @@ export async function despachar(operador: UsuarioSessao, pedidoId: string, motob
 export async function motoboyPorToken(token: string) {
   if (!/^[\w-]{20,40}$/.test(token)) return null;
   const m = await db.motoboy.findUnique({ where: { token } });
-  if (!m || (m.tokenExpiraEm && m.tokenExpiraEm < new Date())) return null;
+  // Sem data de validade = link antigo ou criado fora do painel: não vale (V22). Renove pelo painel.
+  if (!m || !m.tokenExpiraEm || m.tokenExpiraEm < new Date()) return null;
   return m;
 }
 

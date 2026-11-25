@@ -648,6 +648,8 @@ model Receita {
   usuario          Usuario       @relation("ReceitasCliente", fields: [usuarioId], references: [id])
   /// Arquivo cifrado com AES-256-GCM (dado sensível de saúde — LGPD art. 11)
   arquivoCifrado   Bytes
+  /// Impressão digital (HMAC) do arquivo: detecta a mesma receita reutilizada em outro pedido
+  arquivoHash      String?
   mime             String
   tamanho          Int
   prescritorCifrado String
@@ -664,6 +666,7 @@ model Receita {
 
   @@index([status])
   @@index([pedidoId])
+  @@index([arquivoHash])
 }
 
 /// Livro de escrituração (base para transmissão ao SNGPC)

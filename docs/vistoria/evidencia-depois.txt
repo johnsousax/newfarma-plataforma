@@ -1,0 +1,48 @@
+﻿
+ RUN  v5.1.1 C:/Users/Usuario/Downloads/New Farma Popular/newfarma-plataforma/plataforma
+
+node.exe : (node:7208) DeprecationWarning: Calling client.query() when the client is already executing a query is 
+deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:7208) Dep...hanism instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ tests/vistoria.test.ts > V01–V03 · controle de acesso > V01 atendente NÃO cancela pedido pago pela ação do cliente (porta lateral) 1039ms
+ ✓ tests/vistoria.test.ts > V01–V03 · controle de acesso > V02 gerente/farmacêutico da loja A NÃO mexe em pedido ou receita da loja B 255ms
+ ✓ tests/vistoria.test.ts > V01–V03 · controle de acesso > V03 gerente com "equipe" delegada NÃO se promove a administrador 49ms
+ ✓ tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V04 cancelamentos simultâneos devolvem os pontos UMA vez 511ms
+ ✓ tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V05 separação simultânea baixa o estoque UMA vez 291ms
+ ✓ tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V06 entrega confirmada duas vezes credita pontos UMA vez 252ms
+ ✓ tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V07 cupom de primeira compra em rajada vale UMA vez 331ms
+ ✓ tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V08 bairro digitado NÃO muda a taxa quando o CEP diz outro bairro 32ms
+ ✓ tests/vistoria.test.ts > V09–V11 · ANVISA > V09 a mesma receita (mesmo arquivo) NÃO serve para dois pedidos 374ms
+ ✓ tests/vistoria.test.ts > V09–V11 · ANVISA > V10 farmacêutico NÃO aprova a receita do próprio pedido; administrador sem CRF não aprova 113ms
+ ✓ tests/vistoria.test.ts > V09–V11 · ANVISA > V11 receita que venceu depois da aprovação NÃO permite dispensar 157ms
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V12 redirecionamento depois do login só para dentro do site 6ms
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V13 troca de senha tem limite de tentativas e NÃO libera ações sensíveis 578ms
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V14 código de recuperação em requisições simultâneas vale UMA vez 37ms
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V15 conta bloqueada responde igual a senha errada (sem revelar que o e-mail existe) 200ms
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V16 cadastro NÃO revela se um CPF já está cadastrado 20ms
+stderr | tests/vistoria.test.ts > V12–V18 · identidade e sessão > V18 link de recuperação de senha nunca vai para o 
+log em produção
+[e-mail] NÃO enviado (RESEND_API_KEY ausente): Redefinição
+
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V17 exportação LGPD não entrega segredo do 2FA nem índices internos 214ms
+ ✓ tests/vistoria.test.ts > V12–V18 · identidade e sessão > V18 link de recuperação de senha nunca vai para o log em produção 11ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V19 pagamento simulado NUNCA vale em produção 4ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V20 trocar o servidor do WhatsApp exige informar a chave de novo; endereço interno é recusado 37ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V21 webhook do WhatsApp recusa corpo gigante mesmo sem Content-Length 43ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V22 link de entregador sem validade NÃO funciona; token inventado não ocupa o banco 21ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V23 recebimento de compra NÃO aceita mais do que foi pedido ao fornecedor 21ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V24 banco recusa saldo de pontos, usos de cupom e reserva negativos 51ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V26 auditoria com detalhe de vários campos continua íntegra (JSONB reordena as chaves) 19ms
+ ✓ tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V25 assistente: dose escondida em qualquer campo exibido é bloqueada 11ms
+
+ Test Files  1 passed (1)
+      Tests  26 passed (26)
+   Start at  14:10:57
+   Duration  31.41s (tests 79%, import 14%, transform 6%, setup 1%)
+

@@ -9,7 +9,7 @@ import { calcularOferta, descontoLevePague, promocoesAtivas } from '../precos';
 import { indiceCpf } from '../cripto';
 import { config } from '../config';
 import { REGRAS, nivelFidelidade, atuaComoFarmaceutico } from '@/lib/dominio';
-import type { UsuarioSessao } from '../auth';
+import { garantirLoja, type UsuarioSessao } from '../auth';
 import type { MetodoPagamento } from '@/generated/prisma/enums';
 
 // ─────────────── Compras ───────────────
@@ -28,6 +28,7 @@ export async function sugestaoReposicao(lojaId: string) {
 }
 
 export async function criarCompra(u: UsuarioSessao, d: { fornecedorId: string; lojaId: string; observacao?: string; itens: { produtoId: string; quantidade: number; custoUnitario: number }[] }) {
+  garantirLoja(u, d.lojaId);
   const itens = d.itens.filter((i) => i.quantidade > 0);
   if (!itens.length) throw new ErroNegocio('Adicione ao menos um item.');
   if (itens.some((i) => i.custoUnitario <= 0)) throw new ErroNegocio('Informe o custo unitário de todos os itens.');
@@ -50,11 +51,14 @@ export async function receberCompra(u: UsuarioSessao, id: string, notaFiscal: st
     const c = await tx.pedidoCompra.findUnique({ where: { id }, include: { itens: true } });
     if (!c) throw new ErroNegocio('Pedido de compra não encontrado.', 404);
     if (c.status !== 'ENVIADO') throw new ErroNegocio('Só é possível receber pedidos enviados ao fornecedor.');
+    garantirLoja(u, c.lojaId);
     if (!notaFiscal.trim()) throw new ErroNegocio('Informe o número da nota fiscal.');
     for (const item of c.itens) {
       const l = lotes.find((x) => x.itemId === item.id);
       if (!l || !l.codigo.trim()) throw new ErroNegocio('Informe o lote e a validade de todos os itens.');
       if (l.quantidade <= 0) continue;
+      // Estoque sem lastro (V23): recebe no máximo o que foi pedido; sobra é nova compra ou ajuste protegido
+      if (l.quantidade > item.quantidade) throw new ErroNegocio(`Quantidade recebida maior que a pedida ao fornecedor (${item.quantidade}). Faça um novo pedido de compra para o excedente.`);
       await entrada(tx, { lojaId: c.lojaId, produtoId: item.produtoId, codigo: l.codigo.trim().toUpperCase(), validade: l.validade, quantidade: l.quantidade, custoUnit: item.custoUnitario, usuarioId: u.id, compraId: c.id, motivo: `Compra #${c.numero} · NF ${notaFiscal}` });
     }
     await tx.pedidoCompra.update({ where: { id }, data: { status: 'RECEBIDO', recebidoEm: new Date(), notaFiscal: notaFiscal.trim() } });
@@ -138,6 +142,8 @@ export async function venderBalcao(u: UsuarioSessao, d: { itens: ItemPdv[]; meto
   const precisaEscrit = produtos.some((p) => REGRAS[p.classificacao].escrituracao);
   if (precisaReceita && !d.receitaConferida) throw new ErroNegocio('Há medicamento sob prescrição: confirme que a receita foi conferida.');
   if (precisaEscrit && !atuaComoFarmaceutico(u.papel)) throw new ErroNegocio('Antimicrobianos e controlados só podem ser dispensados por farmacêutico (escrituração SNGPC).');
+  // A escrituração leva o CRF de quem dispensou: sem CRF (inclusive o dono), não dispensa (V10)
+  if (precisaEscrit && !u.crf) throw new ErroNegocio('Cadastre o seu CRF (Equipe) para dispensar antimicrobianos e controlados.', 403);
   if (precisaEscrit && !/^(CRM|CRO|CRMV)[-\s]?[A-Z]{2}\s?\d{3,7}$/i.test(d.registroPrescritor ?? '')) throw new ErroNegocio('Informe o CRM do prescritor (ex.: CRM-SP 123456) para a escrituração.');
 
   let cliente: { id: string; nome: string } | null = null;

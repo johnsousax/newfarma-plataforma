@@ -10,11 +10,7 @@ import { hashSenha, cifrar, indiceCpf, verificarSenha } from '@/server/cripto';
 import { auditar } from '@/server/auditoria';
 import { cpfValido } from '@/lib/texto';
 import { EQUIPE } from '@/lib/dominio';
-
-const destinoSeguro = (v: unknown, padrao: string) => {
-  const s = String(v ?? '');
-  return s.startsWith('/') && !s.startsWith('//') ? s : padrao;
-};
+import { destinoSeguro } from '@/lib/url';
 
 export async function entrarAcao(_: unknown, form: FormData) {
   const r = await executar(async () => {
@@ -67,7 +63,8 @@ export async function cadastrarAcao(_: unknown, form: FormData) {
     await limitarTaxa(`cadastro:${await ipAtual()}`, 10, 60 * 60_000);
     validarSenhaForte(p.data.senha);
     const cpfHash = indiceCpf(p.data.cpf);
-    if (await db.usuario.findFirst({ where: { OR: [{ email: p.data.email }, { cpfHash }] } })) throw new ErroNegocio('Já existe uma conta com este e-mail ou CPF.');
+    // Mensagem única para e-mail ou CPF já usados: não revela que um CPF está cadastrado (V16)
+    if (await db.usuario.findFirst({ where: { OR: [{ email: p.data.email }, { cpfHash }] } })) throw new ErroNegocio('Não foi possível criar a conta com esses dados. Se você já tem cadastro, entre ou use "Esqueci minha senha".');
     const u = await db.usuario.create({
       data: {
         nome: p.data.nome, email: p.data.email, senhaHash: hashSenha(p.data.senha), cpfCifrado: cifrar(p.data.cpf), cpfHash,
@@ -154,6 +151,8 @@ export async function salvarDados(_: unknown, form: FormData) {
 export async function trocarSenha(_: unknown, form: FormData) {
   return executar(async () => {
     const u = await exigirUsuario();
+    // Sem limite, uma sessão roubada adivinharia a senha atual (V13)
+    await limitarTaxa(`trocar-senha:${u.id}`, 5, 15 * 60_000);
     const atual = String(form.get('atual') ?? '');
     const nova = String(form.get('nova') ?? '');
     const completo = await db.usuario.findUniqueOrThrow({ where: { id: u.id } });
@@ -171,6 +170,7 @@ export async function excluirConta(_: unknown, form: FormData) {
   const r = await executar(async () => {
     const u = await exigirUsuario();
     if (u.papel !== 'CLIENTE') throw new ErroNegocio('Contas da equipe são desativadas pelo administrador.');
+    await limitarTaxa(`excluir-conta:${u.id}`, 5, 15 * 60_000);
     const completo = await db.usuario.findUniqueOrThrow({ where: { id: u.id } });
     if (!verificarSenha(String(form.get('senha') ?? ''), completo.senhaHash)) throw new ErroNegocio('Senha incorreta.');
     await db.$transaction([
@@ -213,7 +213,8 @@ export async function criarAssinatura(_: unknown, form: FormData) {
     const u = await exigirUsuario();
     const d = assinaturaSchema.parse(Object.fromEntries([...form].filter(([, v]) => v !== '')));
     const p = await db.produto.findUnique({ where: { id: d.produtoId } });
-    if (!p || p.classificacao === 'CONTROLADO') throw new ErroNegocio('Produto não disponível para assinatura.');
+    // Medicamento sob prescrição exige receita a cada compra: não entra em assinatura automática (vistoria)
+    if (!p || p.classificacao === 'CONTROLADO' || p.classificacao === 'ANTIMICROBIANO' || p.classificacao === 'TARJA_VERMELHA') throw new ErroNegocio('Produto não disponível para assinatura: medicamentos com receita precisam de uma receita a cada compra.');
     if (d.enderecoId && !(await db.endereco.findFirst({ where: { id: d.enderecoId, usuarioId: u.id } }))) throw new ErroNegocio('Endereço inválido.');
     await db.assinatura.create({ data: { ...d, usuarioId: u.id, proximaEntrega: new Date(Date.now() + d.intervaloDias * 86_400_000) } });
     refresh();
@@ -283,8 +284,10 @@ export async function redefinirSenha(_: unknown, form: FormData) {
     validarSenhaForte(nova);
     const t = await db.tokenSenha.findUnique({ where: { tokenHash: sha256(token) } });
     if (!t || t.usadoEm || t.expiraEm < new Date()) throw new ErroNegocio('Link inválido ou expirado. Peça um novo.');
+    // Uso único atômico: dois envios simultâneos do mesmo link não passam os dois
+    const marcado = await db.tokenSenha.updateMany({ where: { id: t.id, usadoEm: null }, data: { usadoEm: new Date() } });
+    if (!marcado.count) throw new ErroNegocio('Link inválido ou expirado. Peça um novo.');
     await db.$transaction([
-      db.tokenSenha.update({ where: { id: t.id }, data: { usadoEm: new Date() } }),
       db.usuario.update({ where: { id: t.usuarioId }, data: { senhaHash: hashSenha(nova), tentativasFalhas: 0, bloqueadoAte: null } }),
       db.sessao.deleteMany({ where: { usuarioId: t.usuarioId } }),
     ]);

@@ -1,0 +1,3314 @@
+﻿
+ RUN  v5.1.1 C:/Users/Usuario/Downloads/New Farma Popular/newfarma-plataforma/plataforma
+
+node.exe : (node:5944) DeprecationWarning: Calling client.query() when the client is already executing a query is 
+deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:5944) Dep...hanism instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ × tests/vistoria.test.ts > V01–V03 · controle de acesso > V01 atendente NÃO cancela pedido pago pela ação do cliente (porta lateral) 1538ms
+   → expected true to be false // Object.is equality
+ × tests/vistoria.test.ts > V01–V03 · controle de acesso > V02 gerente/farmacêutico da loja A NÃO mexe em pedido ou receita da loja B 228ms
+   → expected true to be false // Object.is equality
+ × tests/vistoria.test.ts > V01–V03 · controle de acesso > V03 gerente com "equipe" delegada NÃO se promove a administrador 58ms
+   → expected true to be false // Object.is equality
+ × tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V04 cancelamentos simultâneos devolvem os pontos UMA vez 451ms
+   → expected 2050 to be 1850 // Object.is equality
+ × tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V05 separação simultânea baixa o estoque UMA vez 315ms
+   → expected 2 to be 1 // Object.is equality
+ × tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V06 entrega confirmada duas vezes credita pontos UMA vez 248ms
+   → expected 2 to be 1 // Object.is equality
+ × tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V07 cupom de primeira compra em rajada vale UMA vez 465ms
+   → expected 4 to be less than or equal to 1
+ × tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V08 bairro digitado NÃO muda a taxa quando o CEP diz outro bairro 25ms
+   → expected 'Entrega em Sol e Mar' not to match /Sol e Mar/
+ × tests/vistoria.test.ts > V09–V11 · ANVISA > V09 a mesma receita (mesmo arquivo) NÃO serve para dois pedidos 253ms
+   → promise resolved "{ …(14) }" instead of rejecting
+ × tests/vistoria.test.ts > V09–V11 · ANVISA > V10 farmacêutico NÃO aprova a receita do próprio pedido; administrador sem CRF não aprova 119ms
+   → promise resolved "undefined" instead of rejecting
+ × tests/vistoria.test.ts > V09–V11 · ANVISA > V11 receita que venceu depois da aprovação NÃO permite dispensar 143ms
+   → promise resolved "undefined" instead of rejecting
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V12 redirecionamento depois do login só para dentro do site 6ms
+   → expected '/\evil.com' to be '/conta' // Object.is equality
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V13 troca de senha tem limite de tentativas e NÃO libera ações sensíveis 594ms
+   → expected 'Senha atual incorreta.' to match /Muitas tentativas/
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V14 código de recuperação em requisições simultâneas vale UMA vez 29ms
+   → expected [ 'recuperacao', 'recuperacao', …(3) ] to have a length of 1 but got 5
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V15 conta bloqueada responde igual a senha errada (sem revelar que o e-mail existe) 18ms
+   → expected [Function] to throw error matching /^E-mail ou senha inválidos\.$/ but got 'Conta temporariamente bloqueada por t…'
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V16 cadastro NÃO revela se um CPF já está cadastrado 22ms
+   → expected 'Já existe uma conta com este e-mail o…' not to match /CPF/
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V17 exportação LGPD não entrega segredo do 2FA nem índices internos 216ms
+   → expected '{\n  "geradoEm": "2026-11-25T16:55:22…' not to contain '"totpSegredoCifrado"'
+ × tests/vistoria.test.ts > V12–V18 · identidade e sessão > V18 link de recuperação de senha nunca vai para o log em produção 30ms
+   → expected '\n[e-mail não enviado — configure RES…' not to contain 'token=ABC'
+stderr | tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V21 webhook do WhatsApp recusa 
+corpo gigante mesmo sem Content-Length
+[whatsapp] webhook SyntaxError: Expected ',' or '}' after property value in JSON at position 1048599 (line 1 column 
+1048600)
+    at JSON.parse (<anonymous>)
+    at parseJSONFromBytes (node:internal/deps/undici/undici:3240:19)
+    at successSteps (node:internal/deps/undici/undici:7204:27)
+    at readAllBytes (node:internal/deps/undici/undici:4696:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V19 pagamento simulado NUNCA vale em produção 6ms
+   → expected true to be false // Object.is equality
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V20 trocar o servidor do WhatsApp exige informar a chave de novo; endereço interno é recusado 42ms
+   → expected true to be false // Object.is equality
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V21 webhook do WhatsApp recusa corpo gigante mesmo sem Content-Length 61ms
+   → expected 500 to be 413 // Object.is equality
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V22 link de entregador sem validade NÃO funciona; token inventado não ocupa o banco 15ms
+   → expected { …(13) } to be null
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V23 recebimento de compra NÃO aceita mais do que foi pedido ao fornecedor 137ms
+   → promise resolved "undefined" instead of rejecting
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V24 banco recusa saldo de pontos, usos de cupom e reserva negativos 8ms
+   → promise resolved "{ …(25) }" instead of rejecting
+ × tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V25 assistente: dose escondida em qualquer campo exibido é bloqueada 7ms
+   → expected true to be false // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 25 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/vistoria.test.ts > V01–V03 · controle de acesso > V01 atendente NÃO cancela pedido pago pela ação do 
+cliente (porta lateral)
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/vistoria.test.ts:71:18
+     69|     await logar(ATEND);
+     70|     const r = await cancelarPedidoAcao(pedido.id);
+     71|     expect(r.ok).toBe(false);
+       |                  ^
+     72|     expect((await db.pedido.findUniqueOrThrow({ where: { id: pedido.id…
+     73|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V01–V03 · controle de acesso > V02 gerente/farmacêutico da loja A NÃO mexe em pedido 
+ou receita da loja B
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/vistoria.test.ts:80:78
+     78|     await db.pedido.update({ where: { id: pedido.id }, data: { lojaId:…
+     79|     await logar(GERENTE);
+     80|     expect((await cancelarPedidoAdmin(pedido.id, 'teste de isolamento'…
+       |                                                                              ^
+     81|     expect((await db.pedido.findUniqueOrThrow({ where: { id: pedido.id…
+     82|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V01–V03 · controle de acesso > V03 gerente com "equipe" delegada NÃO se promove a 
+administrador
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/vistoria.test.ts:92:20
+     90|       f.set('id', g.id); f.set('nome', g.nome); f.set('email', g.email…
+     91|       const r = await salvarMembroEquipe(null, f);
+     92|       expect(r.ok).toBe(false);
+       |                    ^
+     93|       expect((await usuario(GERENTE)).papel).toBe('GERENTE');
+     94|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V04 cancelamentos simultâneos devolvem os 
+pontos UMA vez
+AssertionError: expected 2050 to be 1850 // Object.is equality
+
+- Expected
++ Received
+
+- 1850
++ 2050
+
+ ❯ tests/vistoria.test.ts:109:45
+    107|     const saldo = (await usuario(CLIENTE)).pontos;
+    108|     await Promise.allSettled(Array.from({ length: 8 }, () => cancelarP…
+    109|     expect((await usuario(CLIENTE)).pontos).toBe(saldo + 100);
+       |                                             ^
+    110|     const estornos = await db.movimentoPontos.count({ where: { pedidoI…
+    111|     expect(estornos).toBe(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V05 separação simultânea baixa o estoque UMA 
+vez
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/vistoria.test.ts:119:20
+    117|     await Promise.allSettled([avancarStatus(farm, pedido.id, 'EM_SEPAR…
+    118|     const saidas = await db.movimentoEstoque.count({ where: { pedidoId…
+    119|     expect(saidas).toBe(1);
+       |                    ^
+    120|   });
+    121|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V06 entrega confirmada duas vezes credita 
+pontos UMA vez
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/vistoria.test.ts:128:99
+    126|     await avancarStatus(farm, pedido.id, 'PRONTO_PARA_RETIRADA', 'ip');
+    127|     await Promise.allSettled([avancarStatus(farm, pedido.id, 'ENTREGUE…
+    128|     expect(await db.movimentoPontos.count({ where: { pedidoId: pedido.…
+       |                                                                                                   ^
+    129|   });
+    130|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V07 cupom de primeira compra em rajada vale 
+UMA vez
+AssertionError: expected 4 to be less than or equal to 1
+ ❯ tests/vistoria.test.ts:144:86
+    142|     const comCupom = { ...(await carrinhoAtual())! };
+    143|     await Promise.allSettled(Array.from({ length: 5 }, () => criarPedi…
+    144|     expect(await db.pedido.count({ where: { usuarioId: u.id, cupomId: …
+       |                                                                                      ^
+    145|   });
+    146|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V04–V08 · lógica de negócio e corrida > V08 bairro digitado NÃO muda a taxa quando o 
+CEP diz outro bairro
+AssertionError: expected 'Entrega em Sol e Mar' not to match /Sol e Mar/
+
+- Expected:
+/Sol e Mar/
+
++ Received:
+"Entrega em Sol e Mar"
+
+ ❯ tests/vistoria.test.ts:154:26
+    152|     const c = await cotar({ cep: '65000999', bairro: 'Sol e Mar' }, 50…
+    153|     const e = c.entregas.find((x) => x.modalidade === 'ENTREGA_PADRAO'…
+    154|     expect(e.rotulo).not.toMatch(/Sol e Mar/);
+       |                          ^
+    155|   });
+    156| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V09–V11 · ANVISA > V09 a mesma receita (mesmo arquivo) NÃO serve para dois pedidos
+AssertionError: promise resolved "{ …(14) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "arquivoCifrado": Uint8Array [
++     78,
++     70,
++     2,
++     138,
++     174,
++     88,
++     102,
++     149,
++     121,
++     221,
++     241,
++     18,
++     124,
++     67,
++     32,
++     154,
++     14,
++     176,
++     190,
++     33,
++     35,
++     191,
++     243,
++     141,
++     64,
++     156,
++     53,
++     211,
++     132,
++     182,
++     190,
++     177,
++     203,
++     23,
++     236,
++     135,
++     195,
++     14,
++     47,
++     188,
++     23,
++     165,
++     15,
++     225,
++     2,
++     234,
++     175,
++     120,
++     23,
++     227,
++     9,
++     76,
++     251,
++     51,
++     230,
++     163,
++     10,
++     192,
++     104,
++     229,
++     196,
++     166,
++     164,
++     211,
++     157,
++     221,
++     59,
++     198,
++     84,
++     225,
++     185,
++     126,
++     244,
++     20,
++     211,
++     220,
++     234,
++     93,
++     111,
++     54,
++     40,
++     130,
++     92,
++     180,
++     253,
++     204,
++     184,
++     180,
++     127,
++     40,
++     0,
++     220,
++     81,
++     84,
++     28,
++     178,
++     51,
++     21,
++     13,
++     47,
++     11,
++     233,
++     191,
++     95,
++     254,
++     231,
++     68,
++     244,
++     182,
++     178,
++     44,
++     105,
++     50,
++     19,
++     246,
++     171,
++     126,
++     183,
++     128,
++     62,
++     146,
++     18,
++     10,
++     159,
++     26,
++     113,
++     38,
++     11,
++     77,
++     249,
++     205,
++     56,
++     84,
++     180,
++     211,
++     215,
++     159,
++     135,
++     86,
++     210,
++     3,
++     166,
++     149,
++     5,
++     103,
++     57,
++     85,
++     25,
++     244,
++     73,
++     131,
++     47,
++     22,
++     172,
++     43,
++     206,
++     74,
++     244,
++     108,
++     120,
++     73,
++     152,
++     84,
++     170,
++     45,
++     31,
++     171,
++     211,
++     135,
++     70,
++     245,
++     144,
++     39,
++     139,
++     27,
++     47,
++     167,
++     95,
++     218,
++     88,
++     176,
++     140,
++     85,
++     39,
++     153,
++     180,
++     73,
++     181,
++     184,
++     129,
++     22,
++     223,
++     133,
++     71,
++     96,
++     0,
++     175,
++     163,
++     6,
++     132,
++     199,
++     60,
++     101,
++     110,
++     174,
++     111,
++     92,
++     60,
++     3,
++     6,
++     188,
++     11,
++     232,
++     36,
++     213,
++     175,
++     178,
++     143,
++     85,
++     55,
++     173,
++     44,
++     202,
++     128,
++     254,
++     239,
++     138,
++     129,
++     96,
++     91,
++     92,
++     202,
++     100,
++     135,
++     83,
++     222,
++     0,
++     80,
++     241,
++     195,
++     229,
++     18,
++     129,
++     255,
++     126,
++     142,
++     126,
++     151,
++     196,
++     26,
++     131,
++     165,
++     118,
++     189,
++     79,
++     89,
++     11,
++     222,
++     192,
++     15,
++     14,
++     53,
++     165,
++     76,
++     165,
++     209,
++     124,
++     63,
++     237,
++     26,
++     190,
++     136,
++     101,
++     213,
++     230,
++     91,
++     142,
++     37,
++     138,
++     211,
++     43,
++     5,
++     107,
++     118,
++     45,
++     233,
++     244,
++     176,
++     58,
++     133,
++     207,
++     78,
++     164,
++     105,
++     169,
++     171,
++     109,
++     65,
++     77,
++     186,
++     162,
++     94,
++     135,
++     19,
++     193,
++     176,
++     64,
++     64,
++     91,
++     160,
++     152,
++     198,
++     146,
++     70,
++     37,
++     156,
++     210,
++     53,
++     91,
++     21,
++     223,
++     193,
++     177,
++     20,
++     54,
++     60,
++     25,
++     169,
++     74,
++     136,
++     247,
++     58,
++     108,
++     198,
++     147,
++     94,
++     242,
++     203,
++     19,
++     134,
++     203,
++     10,
++     54,
++   ],
++   "avaliadoEm": null,
++   "criadoEm": 2026-11-25T16:55:21.686Z,
++   "dataEmissao": 2026-11-25T00:00:00.000Z,
++   "farmaceuticoId": null,
++   "id": "be321715-6bf9-4ec2-b5df-0aa02b6b5878",
++   "mime": "image/png",
++   "observacao": null,
++   "pedidoId": "0be4824f-782b-44aa-9129-34281e9cba49",
++   "prescritorCifrado": "v2.8aae5866.87lpHfPfC4fdH8zL.len0EEgPqVi1eBtYbGSEVg.ARYIp6pOBpBC",
++   "registroPrescritor": "CRM-MA 123456",
++   "status": "PENDENTE",
++   "tamanho": 308,
++   "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
+  }
+
+ ❯ tests/vistoria.test.ts:175:127
+    173|     await enviarReceita(a.cliente, a.pedido.id, new File([PNG], 'r.png…
+    174|     const b = await pedidoAntimicrobiano();
+    175|     await expect(enviarReceita(b.cliente, b.pedido.id, new File([PNG],…
+       |                                                                                                               
+                ^
+    176|   });
+    177|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V09–V11 · ANVISA > V10 farmacêutico NÃO aprova a receita do próprio pedido; 
+administrador sem CRF não aprova
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/vistoria.test.ts:181:76
+    179|     const { pedido, cliente } = await pedidoAntimicrobiano(FARM);
+    180|     const r = await enviarReceita(cliente, pedido.id, new File([new Ui…
+    181|     await expect(avaliarReceita(await usuario(FARM), r.id, true, '', '…
+       |                                                                            ^
+    182|     await expect(avaliarReceita(await usuario(ADMIN), r.id, true, '', …
+    183|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V09–V11 · ANVISA > V11 receita que venceu depois da aprovação NÃO permite dispensar
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/vistoria.test.ts:192:86
+    190|     await pagarPedido(cliente, pedido.id, { metodo: 'CARTAO_CREDITO', …
+    191|     await db.receita.update({ where: { id: r.id }, data: { dataEmissao…
+    192|     await expect(avancarStatus(await usuario(FARM), pedido.id, 'EM_SEP…
+       |                                                                                      ^
+    193|   });
+    194| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V12 redirecionamento depois do login só para dentro do 
+site
+AssertionError: expected '/\evil.com' to be '/conta' // Object.is equality
+
+Expected: "/conta"
+Received: "/\evil.com"
+
+ ❯ tests/vistoria.test.ts:198:172
+    196| describe('V12–V18 · identidade e sessão', () => {
+    197|   it('V12 redirecionamento depois do login só para dentro do site', ()…
+    198|     for (const ruim of ['/\\evil.com', '/\\/evil.com', '/\t/evil.com',…
+       |                                                                                                               
+                                                             ^
+    199|     expect(destinoSeguro('/produto/x?y=1#z', '/conta')).toBe('/produto…
+    200|     expect(linkInternoSeguro('//evil.com/promo')).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V13 troca de senha tem limite de tentativas e NÃO 
+libera ações sensíveis
+AssertionError: expected 'Senha atual incorreta.' to match /Muitas tentativas/
+
+- Expected:
+/Muitas tentativas/
+
++ Received:
+"Senha atual incorreta."
+
+ ❯ tests/vistoria.test.ts:211:41
+    209|     const ultima = await tentativa('errada-x');
+    210|     expect(ultima.ok).toBe(false);
+    211|     if (!ultima.ok) expect(ultima.erro).toMatch(/Muitas tentativas/);
+       |                                         ^
+    212|     await db.limiteTaxa.deleteMany({});
+    213|     expect((await tentativa(SENHA)).ok).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V14 código de recuperação em requisições simultâneas 
+vale UMA vez
+AssertionError: expected [ 'recuperacao', 'recuperacao', …(3) ] to have a length of 1 but got 5
+
+- Expected
++ Received
+
+- 1
++ 5
+
+ ❯ tests/vistoria.test.ts:224:33
+    222|     try {
+    223|       const r = await Promise.all(Array.from({ length: 5 }, () => conf…
+    224|       expect(r.filter(Boolean)).toHaveLength(1);
+       |                                 ^
+    225|     } finally {
+    226|       await db.usuario.update({ where: { id: u.id }, data: { totpSegre…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V15 conta bloqueada responde igual a senha errada (sem 
+revelar que o e-mail existe)
+AssertionError: expected [Function] to throw error matching /^E-mail ou senha inválidos\.$/ but got 'Conta 
+temporariamente bloqueada por t…'
+
+- Expected:
+/^E-mail ou senha inválidos\.$/
+
++ Received:
+"Conta temporariamente bloqueada por tentativas inválidas. Tente em 15 minutos."
+
+ ❯ tests/vistoria.test.ts:234:46
+    232|     await db.usuario.update({ where: { id: u.id }, data: { bloqueadoAt…
+    233|     try {
+    234|       await expect(entrar(ATEND, 'qualquer')).rejects.toThrow(/^E-mail…
+       |                                              ^
+    235|       await expect(entrar('ninguem@farmacia.local', 'qualquer')).rejec…
+    236|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V16 cadastro NÃO revela se um CPF já está cadastrado
+AssertionError: expected 'Já existe uma conta com este e-mail o…' not to match /CPF/
+
+- Expected:
+/CPF/
+
++ Received:
+"Já existe uma conta com este e-mail ou CPF."
+
+ ❯ tests/vistoria.test.ts:249:40
+    247|     const r = await cadastrarAcao(null, f);
+    248|     expect(r?.ok).toBe(false);
+    249|     if (r && !r.ok) expect(r.erro).not.toMatch(/CPF/);
+       |                                        ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V17 exportação LGPD não entrega segredo do 2FA nem 
+índices internos
+AssertionError: expected '{\n  "geradoEm": "2026-11-25T16:55:22…' not to contain '"totpSegredoCifrado"'
+
+- Expected
++ Received
+
+- "totpSegredoCifrado"
++ {
++   "geradoEm": "2026-11-25T16:55:22.844Z",
++   "id": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++   "nome": "Maria Cliente da Silva",
++   "email": "cliente@farmacia.local",
++   "telefone": "98999990000",
++   "telefoneHash": "2e28924fd90e52772290c517bc6e90e69ac781c58f9d25afb523d7437e619adc",
++   "nascimento": "1988-04-12T00:00:00.000Z",
++   "papel": "CLIENTE",
++   "lojaId": null,
++   "crf": null,
++   "pontos": 2354,
++   "consentimentoLgpdEm": "2026-11-25T16:55:10.090Z",
++   "consentimentoAssistenteEm": null,
++   "aceitaMarketing": true,
++   "totpSegredoCifrado": null,
++   "totpAtivoEm": null,
++   "totpUltimoPasso": null,
++   "codigosRecuperacao": [],
++   "ativo": true,
++   "criadoEm": "2026-11-25T16:55:10.118Z",
++   "atualizadoEm": "2026-11-25T16:55:20.920Z",
++   "enderecos": [
++     {
++       "id": "8b10a855-e8aa-4df5-b303-41ccfff65965",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "apelido": "Casa",
++       "destinatario": "Maria Cliente da Silva",
++       "cep": "65071000",
++       "logradouro": "Av. dos Holandeses",
++       "numero": "1578",
++       "complemento": "Apto 42",
++       "bairro": "Calhau",
++       "cidade": "São Luís",
++       "uf": "MA",
++       "principal": true,
++       "criadoEm": "2026-11-25T16:55:10.118Z"
++     },
++     {
++       "id": "17bb80e1-9e58-47b2-9fda-e51cd4735abd",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "apelido": "Trabalho",
++       "destinatario": "Maria Cliente da Silva",
++       "cep": "65075000",
++       "logradouro": "Av. Colares Moreira",
++       "numero": "336",
++       "complemento": null,
++       "bairro": "Renascença I e II",
++       "cidade": "São Luís",
++       "uf": "MA",
++       "principal": false,
++       "criadoEm": "2026-11-25T16:55:10.118Z"
++     }
++   ],
++   "favoritos": [
++     {
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "4d07faa7-e2ca-4ddd-b793-1c3fa77f4a50",
++       "criadoEm": "2026-11-25T16:55:16.106Z",
++       "produto": {
++         "nome": "Dipirona Monoidratada 500mg 10 comprimidos"
++       }
++     },
++     {
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "bd2636a8-7e95-48c8-b5cf-26bd3f865907",
++       "criadoEm": "2026-11-25T16:55:16.106Z",
++       "produto": {
++         "nome": "Loratadina 10mg 12 comprimidos — Vitalis Farma"
++       }
++     },
++     {
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "af092708-2e0a-40c7-add7-5665fde30712",
++       "criadoEm": "2026-11-25T16:55:16.106Z",
++       "produto": {
++         "nome": "Glicazida 30mg 30 comprimidos"
++       }
++     },
++     {
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "569b9664-7a9c-4784-8017-0c4b719f081c",
++       "criadoEm": "2026-11-25T16:55:16.106Z",
++       "produto": {
++         "nome": "Gel de Limpeza Facial Pele Oleosa 150ml"
++       }
++     },
++     {
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "f4ca2566-a6ea-47b9-8f87-29e48a13592f",
++       "criadoEm": "2026-11-25T16:55:16.106Z",
++       "produto": {
++         "nome": "Sabonete Líquido Antisséptico 250ml"
++       }
++     },
++     {
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "5179bc44-9548-45be-9e69-05462d411e3a",
++       "criadoEm": "2026-11-25T16:55:16.106Z",
++       "produto": {
++         "nome": "Medidor de Pressão Digital de Braço"
++       }
++     }
++   ],
++   "assinaturas": [
++     {
++       "id": "9fcee41a-b4aa-4fc5-8a3b-dbd54abf6ece",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "fc5abc52-77e2-443a-93e6-5f6011dbfd38",
++       "enderecoId": "8b10a855-e8aa-4df5-b303-41ccfff65965",
++       "quantidade": 1,
++       "intervaloDias": 60,
++       "descontoPercentual": 10,
++       "proximaEntrega": "2026-12-07T16:55:16.087Z",
++       "ativa": true,
++       "criadoEm": "2026-11-25T16:55:16.088Z"
++     }
++   ],
++   "lembretes": [
++     {
++       "id": "96af3b5f-06af-4d44-983e-807a3f8ada68",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "produtoId": "0a9d401c-b277-4026-aad0-a1300aebb405",
++       "nomeMedicamento": "Losartana Potássica 50mg 30 comprimidos",
++       "dosagem": "1 comprimido",
++       "horarios": [
++         "08:00"
++       ],
++       "inicio": "2026-11-05T16:55:16.096Z",
++       "fim": null,
++       "dosesRestantes": 6,
++       "ativo": true,
++       "criadoEm": "2026-11-25T16:55:16.097Z"
++     }
++   ],
++   "movPontos": [
++     {
++       "id": "97450ea9-4fea-4a5a-a8e0-75667b976839",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": null,
++       "pontos": 850,
++       "descricao": "Compras anteriores",
++       "expiraEm": "2027-09-21T16:55:16.071Z",
++       "criadoEm": "2026-11-25T16:55:16.072Z"
++     },
++     {
++       "id": "eaf14a81-2589-44e7-862d-c2f05844ef7f",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": "31785b49-6ddb-4bb4-91f9-80de1e6a9561",
++       "pontos": -100,
++       "descricao": "Resgate no pedido #423",
++       "expiraEm": null,
++       "criadoEm": "2026-11-25T16:55:20.032Z"
++     },
++     {
++       "id": "a80c44f0-30c1-4e0f-b256-f953c735d752",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": "31785b49-6ddb-4bb4-91f9-80de1e6a9561",
++       "pontos": 100,
++       "descricao": "Estorno de pontos — pedido #423 cancelado",
++       "expiraEm": null,
++       "criadoEm": "2026-11-25T16:55:20.107Z"
++     },
++     {
++       "id": "0e0bcc72-761c-46d2-a5c0-5406dd796707",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": "31785b49-6ddb-4bb4-91f9-80de1e6a9561",
++       "pontos": 100,
++       "descricao": "Estorno de pontos — pedido #423 cancelado",
++       "expiraEm": null,
++       "criadoEm": "2026-11-25T16:55:20.164Z"
++     },
++     {
++       "id": "25011fa8-b625-41ab-9108-58f452c31cee",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": "31785b49-6ddb-4bb4-91f9-80de1e6a9561",
++       "pontos": 100,
++       "descricao": "Estorno de pontos — pedido #423 cancelado",
++       "expiraEm": null,
++       "criadoEm": "2026-11-25T16:55:20.207Z"
++     },
++     {
++       "id": "ad22c6ee-714a-41d7-8ca4-6f55f14e3955",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": "480f176c-aba2-4598-931b-9ac4fe5b5c4b",
++       "pontos": 152,
++       "descricao": "Compra #425 (nível Ouro, 2x)",
++       "expiraEm": "2027-11-25T16:55:20.916Z",
++       "criadoEm": "2026-11-25T16:55:20.919Z"
++     },
++     {
++       "id": "00e2fb78-ea6e-459a-ab57-413811de7b61",
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "pedidoId": "480f176c-aba2-4598-931b-9ac4fe5b5c4b",
++       "pontos": 152,
++       "descricao": "Compra #425 (nível Ouro, 2x)",
++       "expiraEm": "2027-11-25T16:55:20.919Z",
++       "criadoEm": "2026-11-25T16:55:20.935Z"
++     }
++   ],
++   "pedidos": [
++     {
++       "id": "981fa685-e4d6-4bd6-a7a1-1acd31137b10",
++       "numero": 4,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "SAIU_PARA_ENTREGA",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Africanos",
++         "numero": "128",
++         "bairro": "Vila Palmeira",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 71940,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 73430,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:10.347Z",
++       "atualizadoEm": "2026-10-19T18:59:10.347Z",
++       "itens": [
++         {
++           "nome": "Oxímetro de Dedo",
++           "quantidade": 3,
++           "total": 29970
++         },
++         {
++           "nome": "Whey Protein Concentrado Baunilha 900g",
++           "quantidade": 3,
++           "total": 41970
++         }
++       ]
++     },
++     {
++       "id": "6ae1288a-44de-47a6-b625-e090b7e55fd7",
++       "numero": 18,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "PDV",
++       "status": "ENTREGUE",
++       "modalidade": "BALCAO",
++       "enderecoEntrega": null,
++       "subtotal": 12360,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 12360,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-18T13:32:10.584Z",
++       "atualizadoEm": "2026-10-18T13:32:10.584Z",
++       "itens": [
++         {
++           "nome": "Shampoo Anticaspa 200ml",
++           "quantidade": 2,
++           "total": 4580
++         },
++         {
++           "nome": "Ômega 3 1000mg 120 cápsulas",
++           "quantidade": 1,
++           "total": 6990
++         },
++         {
++           "nome": "Dipirona Gotas 500mg/ml 20ml",
++           "quantidade": 1,
++           "total": 790
++         }
++       ]
++     },
++     {
++       "id": "bd7c39fe-94c7-40b5-a504-64ba962f3033",
++       "numero": 78,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 15650,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 15650,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-12T01:01:11.553Z",
++       "atualizadoEm": "2026-10-12T01:01:11.553Z",
++       "itens": [
++         {
++           "nome": "Paracetamol 750mg 20 comprimidos",
++           "quantidade": 3,
++           "total": 2670
++         },
++         {
++           "nome": "Protetor Solar Infantil FPS 70 120ml",
++           "quantidade": 2,
++           "total": 12980
++         }
++       ]
++     },
++     {
++       "id": "f4117f74-8cbe-4b9a-b5c1-bbd47454ab56",
++       "numero": 88,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Africanos",
++         "numero": "1975",
++         "bairro": "Vila Palmeira",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 6980,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 8470,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-24T23:12:11.691Z",
++       "atualizadoEm": "2026-09-24T23:12:11.691Z",
++       "itens": [
++         {
++           "nome": "Magnésio Dimalato 60 cápsulas",
++           "quantidade": 2,
++           "total": 6980
++         }
++       ]
++     },
++     {
++       "id": "bfd7b807-c023-4f81-9524-1b0534e8b5e4",
++       "numero": 89,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Jerônimo de Albuquerque",
++         "numero": "1142",
++         "bairro": "Cohama",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 18230,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 19720,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-29T00:27:11.701Z",
++       "atualizadoEm": "2026-10-29T00:27:11.701Z",
++       "itens": [
++         {
++           "nome": "Pastilhas para Garganta Mel e Limão 12 unidades — Medley Brasil",
++           "quantidade": 3,
++           "total": 4470
++         },
++         {
++           "nome": "Gel de Limpeza Facial Pele Oleosa 150ml",
++           "quantidade": 2,
++           "total": 9980
++         },
++         {
++           "nome": "Xarope Expectorante Guaifenesina 120ml — Pharmaprime",
++           "quantidade": 2,
++           "total": 3780
++         }
++       ]
++     },
++     {
++       "id": "1f32e186-89af-47b3-910b-777be6ae17fc",
++       "numero": 97,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 6570,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 6570,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-08-29T17:36:11.817Z",
++       "atualizadoEm": "2026-08-29T17:36:11.817Z",
++       "itens": [
++         {
++           "nome": "Antigripal Paracetamol + Fenilefrina + Clorfeniramina 20 cápsulas — Vitalis Farma",
++           "quantidade": 3,
++           "total": 6570
++         }
++       ]
++     },
++     {
++       "id": "2dc2946f-464f-48ba-bba7-b46b5c757e0e",
++       "numero": 121,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "PDV",
++       "status": "ENTREGUE",
++       "modalidade": "BALCAO",
++       "enderecoEntrega": null,
++       "subtotal": 6990,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 6990,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "DINHEIRO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-08T19:47:12.168Z",
++       "atualizadoEm": "2026-11-08T19:47:12.168Z",
++       "itens": [
++         {
++           "nome": "Protetor Solar Facial FPS 60 Toque Seco 50g",
++           "quantidade": 1,
++           "total": 6990
++         }
++       ]
++     },
++     {
++       "id": "e5710deb-82ce-402d-a686-becb5db46377",
++       "numero": 146,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Africanos",
++         "numero": "1092",
++         "bairro": "Vila Palmeira",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 11050,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 11050,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-02T23:37:12.480Z",
++       "atualizadoEm": "2026-11-02T23:37:12.480Z",
++       "itens": [
++         {
++           "nome": "Lancetas Descartáveis 100 unidades",
++           "quantidade": 1,
++           "total": 2490
++         },
++         {
++           "nome": "Enxaguante Bucal Sem Álcool 500ml",
++           "quantidade": 3,
++           "total": 6570
++         },
++         {
++           "nome": "Creme para as Mãos Ureia 10% 50g",
++           "quantidade": 1,
++           "total": 1990
++         }
++       ]
++     },
++     {
++       "id": "a0e07e7c-b1bf-4206-b862-0863d6464e9f",
++       "numero": 165,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Africanos",
++         "numero": "1953",
++         "bairro": "Vila Palmeira",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 2970,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 4460,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-29T23:07:12.723Z",
++       "atualizadoEm": "2026-10-29T23:07:12.723Z",
++       "itens": [
++         {
++           "nome": "Curativo Adesivo 40 unidades",
++           "quantidade": 3,
++           "total": 2970
++         }
++       ]
++     },
++     {
++       "id": "1a222007-f8d1-4875-ba84-1a683288c6a7",
++       "numero": 167,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Jerônimo de Albuquerque",
++         "numero": "180",
++         "bairro": "Cohama",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 44420,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 45910,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-13T23:05:12.747Z",
++       "atualizadoEm": "2026-11-13T23:05:12.747Z",
++       "itens": [
++         {
++           "nome": "Protetor Solar com Cor FPS 50 40g",
++           "quantidade": 3,
++           "total": 23970
++         },
++         {
++           "nome": "Cefalexina 500mg 8 cápsulas",
++           "quantidade": 3,
++           "total": 4470
++         },
++         {
++           "nome": "Colágeno Hidrolisado + Vitamina C 300g",
++           "quantidade": 2,
++           "total": 15980
++         }
++       ]
++     },
++     {
++       "id": "21e17092-956b-4638-9882-7a1ad2c63655",
++       "numero": 174,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 1690,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 1690,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-08T21:59:12.835Z",
++       "atualizadoEm": "2026-09-08T21:59:12.835Z",
++       "itens": [
++         {
++           "nome": "Antiácido Hidróxido de Alumínio + Magnésio 240ml — Essencial",
++           "quantidade": 1,
++           "total": 1690
++         }
++       ]
++     },
++     {
++       "id": "6c132668-b093-48b5-8b70-d586f5c5991d",
++       "numero": 198,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 42930,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 42930,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-21T22:31:13.121Z",
++       "atualizadoEm": "2026-11-21T22:31:13.121Z",
++       "itens": [
++         {
++           "nome": "Gel de Limpeza Facial Pele Oleosa 150ml",
++           "quantidade": 1,
++           "total": 4990
++         },
++         {
++           "nome": "Protetor Solar Facial FPS 60 Toque Seco 50g",
++           "quantidade": 2,
++           "total": 13980
++         },
++         {
++           "nome": "Vitamina D3 2.000UI 60 cápsulas",
++           "quantidade": 2,
++           "total": 7980
++         },
++         {
++           "nome": "Protetor Solar com Cor FPS 50 40g",
++           "quantidade": 2,
++           "total": 15980
++         }
++       ]
++     },
++     {
++       "id": "eb2bdbb5-e5f9-49bd-a6cb-c0a6bb4787f6",
++       "numero": 208,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Litorânea",
++         "numero": "1336",
++         "bairro": "Calhau",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 19170,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 19170,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-04T01:52:13.242Z",
++       "atualizadoEm": "2026-10-04T01:52:13.242Z",
++       "itens": [
++         {
++           "nome": "Oxímetro de Dedo",
++           "quantidade": 1,
++           "total": 9990
++         },
++         {
++           "nome": "Losartana Potássica 50mg 30 comprimidos",
++           "quantidade": 1,
++           "total": 1190
++         },
++         {
++           "nome": "Protetor Solar com Cor FPS 50 40g",
++           "quantidade": 1,
++           "total": 7990
++         }
++       ]
++     },
++     {
++       "id": "35ffbeaa-bc40-4451-bc7a-14ab61987e9d",
++       "numero": 223,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Holandeses",
++         "numero": "1326",
++         "bairro": "Olho d'Água",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 18837,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 20327,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-08T17:18:13.433Z",
++       "atualizadoEm": "2026-11-08T17:18:13.433Z",
++       "itens": [
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 3,
++           "total": 1797
++         },
++         {
++           "nome": "Hidroclorotiazida 25mg 30 comprimidos",
++           "quantidade": 3,
++           "total": 2070
++         },
++         {
++           "nome": "Polivitamínico A-Z 60 comprimidos",
++           "quantidade": 3,
++           "total": 14970
++         }
++       ]
++     },
++     {
++       "id": "9755fe5b-631e-4e18-800d-b69f7e4e636c",
++       "numero": 235,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Holandeses",
++         "numero": "1192",
++         "bairro": "Calhau",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 19650,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 21140,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-11T18:05:13.596Z",
++       "atualizadoEm": "2026-09-11T18:05:13.596Z",
++       "itens": [
++         {
++           "nome": "Protetor Solar Facial FPS 60 Toque Seco 50g",
++           "quantidade": 2,
++           "total": 13980
++         },
++         {
++           "nome": "Xarope Expectorante Guaifenesina 120ml — Pharmaprime",
++           "quantidade": 3,
++           "total": 5670
++         }
++       ]
++     },
++     {
++       "id": "bb55726a-ee2d-468c-9e43-0256864a2ddf",
++       "numero": 238,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "PDV",
++       "status": "ENTREGUE",
++       "modalidade": "BALCAO",
++       "enderecoEntrega": null,
++       "subtotal": 14610,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 14610,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-29T01:28:13.634Z",
++       "atualizadoEm": "2026-10-29T01:28:13.634Z",
++       "itens": [
++         {
++           "nome": "Óleo Corporal de Amêndoas 200ml",
++           "quantidade": 3,
++           "total": 7470
++         },
++         {
++           "nome": "Ácido Acetilsalicílico 500mg 20 comprimidos — Essencial",
++           "quantidade": 3,
++           "total": 2370
++         },
++         {
++           "nome": "Xarope Expectorante Guaifenesina 120ml — Pharmaprime",
++           "quantidade": 2,
++           "total": 3780
++         },
++         {
++           "nome": "Simeticona 125mg 10 cápsulas",
++           "quantidade": 1,
++           "total": 990
++         }
++       ]
++     },
++     {
++       "id": "18323d56-e651-453a-a996-bfb7028f6c79",
++       "numero": 245,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Daniel de La Touche",
++         "numero": "1362",
++         "bairro": "Cohama",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 9420,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 790,
++       "total": 10210,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-19T19:10:13.744Z",
++       "atualizadoEm": "2026-11-19T19:10:13.744Z",
++       "itens": [
++         {
++           "nome": "Desloratadina 5mg 10 comprimidos",
++           "quantidade": 3,
++           "total": 5970
++         },
++         {
++           "nome": "Ibuprofeno 400mg 10 cápsulas",
++           "quantidade": 3,
++           "total": 3450
++         }
++       ]
++     },
++     {
++       "id": "4bd786bb-255c-49e1-8d4b-4ce6b2f23360",
++       "numero": 248,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 28700,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 28700,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-05T19:49:13.794Z",
++       "atualizadoEm": "2026-11-05T19:49:13.794Z",
++       "itens": [
++         {
++           "nome": "Protetor Solar Facial FPS 60 Toque Seco 50g",
++           "quantidade": 2,
++           "total": 13980
++         },
++         {
++           "nome": "Desodorante Roll-on Sem Perfume 50ml",
++           "quantidade": 3,
++           "total": 3870
++         },
++         {
++           "nome": "Óleo Corporal de Amêndoas 200ml",
++           "quantidade": 3,
++           "total": 7470
++         },
++         {
++           "nome": "Azitromicina 500mg 3 comprimidos",
++           "quantidade": 2,
++           "total": 3380
++         }
++       ]
++     },
++     {
++       "id": "f6398067-5573-414c-8217-7c259e22be99",
++       "numero": 257,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Colares Moreira",
++         "numero": "185",
++         "bairro": "Renascença I e II",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 21520,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 21520,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-20T18:23:13.917Z",
++       "atualizadoEm": "2026-09-20T18:23:13.917Z",
++       "itens": [
++         {
++           "nome": "Pastilhas para Garganta Mel e Limão 12 unidades — Medley Brasil",
++           "quantidade": 2,
++           "total": 2980
++         },
++         {
++           "nome": "Losartana Potássica 50mg 30 comprimidos",
++           "quantidade": 3,
++           "total": 3570
++         },
++         {
++           "nome": "Gel de Limpeza Facial Pele Oleosa 150ml",
++           "quantidade": 3,
++           "total": 14970
++         }
++       ]
++     },
++     {
++       "id": "21a4ba6a-6ffd-477c-8ec7-a01478f55c2a",
++       "numero": 268,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Castelo Branco",
++         "numero": "1700",
++         "bairro": "São Marcos",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 1980,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 790,
++       "total": 2770,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-10T12:22:14.060Z",
++       "atualizadoEm": "2026-11-10T12:22:14.060Z",
++       "itens": [
++         {
++           "nome": "Simeticona 125mg 10 cápsulas",
++           "quantidade": 2,
++           "total": 1980
++         }
++       ]
++     },
++     {
++       "id": "8ddae932-18e8-4b9d-9d3f-188172b6e4c4",
++       "numero": 273,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Holandeses",
++         "numero": "1723",
++         "bairro": "Calhau",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 5510,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 790,
++       "total": 6300,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-12T11:27:14.129Z",
++       "atualizadoEm": "2026-09-12T11:27:14.129Z",
++       "itens": [
++         {
++           "nome": "Creme Dental Branqueador 90g",
++           "quantidade": 1,
++           "total": 790
++         },
++         {
++           "nome": "Losartana Potássica 50mg 30 comprimidos",
++           "quantidade": 3,
++           "total": 3570
++         },
++         {
++           "nome": "Ibuprofeno 400mg 10 cápsulas",
++           "quantidade": 1,
++           "total": 1150
++         }
++       ]
++     },
++     {
++       "id": "cbf8d173-9a8d-4e6d-bc10-feaee04d34c4",
++       "numero": 277,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "PDV",
++       "status": "ENTREGUE",
++       "modalidade": "BALCAO",
++       "enderecoEntrega": null,
++       "subtotal": 3490,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 3490,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "DINHEIRO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-25T11:55:14.189Z",
++       "atualizadoEm": "2026-10-25T11:55:14.189Z",
++       "itens": [
++         {
++           "nome": "Água Micelar 5 em 1 200ml",
++           "quantidade": 1,
++           "total": 3490
++         }
++       ]
++     },
++     {
++       "id": "d9f369fd-1fdb-41b1-aebd-a5681026291e",
++       "numero": 288,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Holandeses",
++         "numero": "163",
++         "bairro": "Calhau",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 3560,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 790,
++       "total": 4350,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-22T16:12:14.344Z",
++       "atualizadoEm": "2026-11-22T16:12:14.344Z",
++       "itens": [
++         {
++           "nome": "Hidroclorotiazida 25mg 30 comprimidos",
++           "quantidade": 3,
++           "total": 2070
++         },
++         {
++           "nome": "Cefalexina 500mg 8 cápsulas",
++           "quantidade": 1,
++           "total": 1490
++         }
++       ]
++     },
++     {
++       "id": "151ecfa4-c1e1-4aaa-aa1f-d9e6c73c1d72",
++       "numero": 301,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 10020,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 10020,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-04T15:17:14.500Z",
++       "atualizadoEm": "2026-10-04T15:17:14.500Z",
++       "itens": [
++         {
++           "nome": "Antigripal Paracetamol + Fenilefrina + Clorfeniramina 20 cápsulas — Vitalis Farma",
++           "quantidade": 3,
++           "total": 6570
++         },
++         {
++           "nome": "Ibuprofeno 400mg 10 cápsulas",
++           "quantidade": 3,
++           "total": 3450
++         }
++       ]
++     },
++     {
++       "id": "44c1f654-e0ec-42ee-89df-bc63adba3def",
++       "numero": 310,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 8480,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 8480,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-20T14:28:14.631Z",
++       "atualizadoEm": "2026-10-20T14:28:14.631Z",
++       "itens": [
++         {
++           "nome": "Minoxidil Solução Capilar 5% 60ml",
++           "quantidade": 1,
++           "total": 5990
++         },
++         {
++           "nome": "Óleo Corporal de Amêndoas 200ml",
++           "quantidade": 1,
++           "total": 2490
++         }
++       ]
++     },
++     {
++       "id": "40f40605-16fe-448d-ba4b-fe9c41d65ca4",
++       "numero": 312,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Litorânea",
++         "numero": "1582",
++         "bairro": "Calhau",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 37539,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 39029,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-09T17:10:14.657Z",
++       "atualizadoEm": "2026-10-09T17:10:14.657Z",
++       "itens": [
++         {
++           "nome": "Melatonina 0,21mg 60 cápsulas",
++           "quantidade": 2,
++           "total": 7980
++         },
++         {
++           "nome": "Ômega 3 1000mg 120 cápsulas",
++           "quantidade": 3,
++           "total": 20970
++         },
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 1,
++           "total": 599
++         },
++         {
++           "nome": "Protetor Solar com Cor FPS 50 40g",
++           "quantidade": 1,
++           "total": 7990
++         }
++       ]
++     },
++     {
++       "id": "8284a93d-98f1-4564-a3b4-86a254054a2c",
++       "numero": 322,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Castelo Branco",
++         "numero": "1931",
++         "bairro": "São Marcos",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 19670,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 19670,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-11T23:15:14.785Z",
++       "atualizadoEm": "2026-10-11T23:15:14.785Z",
++       "itens": [
++         {
++           "nome": "Azitromicina 500mg 3 comprimidos",
++           "quantidade": 1,
++           "total": 1690
++         },
++         {
++           "nome": "Fralda Infantil Tamanho M 70 unidades",
++           "quantidade": 2,
++           "total": 17980
++         }
++       ]
++     },
++     {
++       "id": "dfb3b26e-5040-484a-90c1-f8f29a7b332a",
++       "numero": 328,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 8210,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 8210,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-10T19:04:14.866Z",
++       "atualizadoEm": "2026-11-10T19:04:14.866Z",
++       "itens": [
++         {
++           "nome": "Nimesulida 100mg 12 comprimidos",
++           "quantidade": 2,
++           "total": 1980
++         },
++         {
++           "nome": "Gaze Estéril 10 unidades",
++           "quantidade": 1,
++           "total": 590
++         },
++         {
++           "nome": "Álcool em Gel 70% 500ml",
++           "quantidade": 3,
++           "total": 3570
++         },
++         {
++           "nome": "Hidroclorotiazida 25mg 30 comprimidos",
++           "quantidade": 3,
++           "total": 2070
++         }
++       ]
++     },
++     {
++       "id": "29cdc10f-965a-467c-bc51-7c2ee5498b6a",
++       "numero": 340,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "PDV",
++       "status": "ENTREGUE",
++       "modalidade": "BALCAO",
++       "enderecoEntrega": null,
++       "subtotal": 2970,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 2970,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "DINHEIRO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-14T19:25:15.024Z",
++       "atualizadoEm": "2026-09-14T19:25:15.024Z",
++       "itens": [
++         {
++           "nome": "Simeticona 125mg 10 cápsulas",
++           "quantidade": 3,
++           "total": 2970
++         }
++       ]
++     },
++     {
++       "id": "7f3fb654-5e1b-41a3-8e1a-da318c6327df",
++       "numero": 341,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Jerônimo de Albuquerque",
++         "numero": "1421",
++         "bairro": "Cohama",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 17230,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 17230,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T12:20:15.032Z",
++       "atualizadoEm": "2026-11-25T12:20:15.032Z",
++       "itens": [
++         {
++           "nome": "Gaze Estéril 10 unidades",
++           "quantidade": 3,
++           "total": 1770
++         },
++         {
++           "nome": "Protetor Solar com Cor FPS 50 40g",
++           "quantidade": 1,
++           "total": 7990
++         },
++         {
++           "nome": "Lancetas Descartáveis 100 unidades",
++           "quantidade": 3,
++           "total": 7470
++         }
++       ]
++     },
++     {
++       "id": "39f50564-bb80-40b4-b519-3e8f016bd89b",
++       "numero": 376,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Colares Moreira",
++         "numero": "793",
++         "bairro": "Renascença I e II",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 23140,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 24630,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-21T21:28:15.460Z",
++       "atualizadoEm": "2026-10-21T21:28:15.460Z",
++       "itens": [
++         {
++           "nome": "Ômega 3 1000mg 120 cápsulas",
++           "quantidade": 3,
++           "total": 20970
++         },
++         {
++           "nome": "Gaze Estéril 10 unidades",
++           "quantidade": 2,
++           "total": 1180
++         },
++         {
++           "nome": "Simeticona 125mg 10 cápsulas",
++           "quantidade": 1,
++           "total": 990
++         }
++       ]
++     },
++     {
++       "id": "e643e787-13e0-463b-aa06-27ec06bbad28",
++       "numero": 402,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. Castelo Branco",
++         "numero": "227",
++         "bairro": "São Marcos",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 18830,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 18830,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-19T15:18:15.831Z",
++       "atualizadoEm": "2026-10-19T15:18:15.831Z",
++       "itens": [
++         {
++           "nome": "Shampoo Anticaspa 200ml",
++           "quantidade": 1,
++           "total": 2290
++         },
++         {
++           "nome": "Gaze Estéril 10 unidades",
++           "quantidade": 2,
++           "total": 1180
++         },
++         {
++           "nome": "Hidroclorotiazida 25mg 30 comprimidos",
++           "quantidade": 2,
++           "total": 1380
++         },
++         {
++           "nome": "Ômega 3 1000mg 120 cápsulas",
++           "quantidade": 2,
++           "total": 13980
++         }
++       ]
++     },
++     {
++       "id": "f22893a2-fbbf-49fa-8626-02fda7fc9ba6",
++       "numero": 406,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_EXPRESSA",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Holandeses",
++         "numero": "1046",
++         "bairro": "Calhau",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 31830,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 1490,
++       "total": 33320,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-10-02T14:25:15.887Z",
++       "atualizadoEm": "2026-10-02T14:25:15.887Z",
++       "itens": [
++         {
++           "nome": "Omeprazol 20mg 28 cápsulas — Vitalis Farma",
++           "quantidade": 3,
++           "total": 12870
++         },
++         {
++           "nome": "Protetor Solar Facial FPS 60 Toque Seco 50g",
++           "quantidade": 2,
++           "total": 13980
++         },
++         {
++           "nome": "Lancetas Descartáveis 100 unidades",
++           "quantidade": 2,
++           "total": 4980
++         }
++       ]
++     },
++     {
++       "id": "c86c7080-7087-4104-926b-812f49625336",
++       "numero": 408,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "ENTREGA_PADRAO",
++       "enderecoEntrega": {
++         "apelido": "Casa",
++         "destinatario": "Maria Cliente da Silva",
++         "cep": "65000000",
++         "logradouro": "Av. dos Africanos",
++         "numero": "1695",
++         "bairro": "Vila Palmeira",
++         "cidade": "São Luís",
++         "uf": "MA"
++       },
++       "subtotal": 26520,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 26520,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": null,
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-09-06T13:12:15.916Z",
++       "atualizadoEm": "2026-09-06T13:12:15.916Z",
++       "itens": [
++         {
++           "nome": "Protetor Solar Facial FPS 60 Toque Seco 50g",
++           "quantidade": 2,
++           "total": 13980
++         },
++         {
++           "nome": "Curativo Adesivo 40 unidades",
++           "quantidade": 3,
++           "total": 2970
++         },
++         {
++           "nome": "Omeprazol 20mg 28 cápsulas — Vitalis Farma",
++           "quantidade": 2,
++           "total": 8580
++         },
++         {
++           "nome": "Simeticona 125mg 10 cápsulas",
++           "quantidade": 1,
++           "total": 990
++         }
++       ]
++     },
++     {
++       "id": "769ce4d5-5a05-4b3a-97ce-db8c01b49e3c",
++       "numero": 421,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "CANCELADO",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 7635,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 7635,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": "2026-11-25T17:55:19.397Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:19.424Z",
++       "atualizadoEm": "2026-11-25T16:55:19.640Z",
++       "itens": [
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 15,
++           "total": 7635
++         }
++       ]
++     },
++     {
++       "id": "4a55ec6c-1ef8-4bc3-a8a9-3dc4c47153db",
++       "numero": 422,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "954cb185-2f63-4955-b726-a512f0a53a12",
++       "canal": "SITE",
++       "status": "CANCELADO",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 7635,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 7635,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": "2026-11-25T17:55:19.765Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:19.781Z",
++       "atualizadoEm": "2026-11-25T16:55:19.886Z",
++       "itens": [
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 15,
++           "total": 7635
++         }
++       ]
++     },
++     {
++       "id": "962f8743-b3cf-486c-84fb-b7de46bf4fbe",
++       "numero": 430,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "AGUARDANDO_RECEITA",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 1890,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 1890,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": null,
++       "previsaoEntrega": "2026-11-25T17:55:21.522Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:21.529Z",
++       "atualizadoEm": "2026-11-25T16:55:21.529Z",
++       "itens": [
++         {
++           "nome": "Amoxicilina 500mg 21 cápsulas",
++           "quantidade": 1,
++           "total": 1890
++         }
++       ]
++     },
++     {
++       "id": "31785b49-6ddb-4bb4-91f9-80de1e6a9561",
++       "numero": 423,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "CANCELADO",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 7635,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 500,
++       "frete": 0,
++       "total": 7135,
++       "cupomId": null,
++       "pontosUsados": 100,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": "2026-11-25T17:55:20.007Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:20.014Z",
++       "atualizadoEm": "2026-11-25T16:55:20.209Z",
++       "itens": [
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 15,
++           "total": 7635
++         }
++       ]
++     },
++     {
++       "id": "416971d5-99a2-483b-abcb-fff51b1d5421",
++       "numero": 424,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "EM_SEPARACAO",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 7635,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 7635,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": "2026-11-25T17:55:20.565Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:20.578Z",
++       "atualizadoEm": "2026-11-25T16:55:20.699Z",
++       "itens": [
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 15,
++           "total": 7635
++         }
++       ]
++     },
++     {
++       "id": "0be4824f-782b-44aa-9129-34281e9cba49",
++       "numero": 431,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "AGUARDANDO_RECEITA",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 1890,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 1890,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": null,
++       "previsaoEntrega": "2026-11-25T17:55:21.647Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:21.653Z",
++       "atualizadoEm": "2026-11-25T16:55:21.653Z",
++       "itens": [
++         {
++           "nome": "Amoxicilina 500mg 21 cápsulas",
++           "quantidade": 1,
++           "total": 1890
++         }
++       ]
++     },
++     {
++       "id": "480f176c-aba2-4598-931b-9ac4fe5b5c4b",
++       "numero": 425,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "ENTREGUE",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 7635,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 7635,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 152,
++       "metodoPagamento": "PIX",
++       "previsaoEntrega": "2026-11-25T17:55:20.814Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:20.828Z",
++       "atualizadoEm": "2026-11-25T16:55:20.942Z",
++       "itens": [
++         {
++           "nome": "Dipirona Monoidratada 500mg 10 comprimidos",
++           "quantidade": 15,
++           "total": 7635
++         }
++       ]
++     },
++     {
++       "id": "73b1a3f8-2a67-4d5c-bbd4-13d374ff86b9",
++       "numero": 433,
++       "usuarioId": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++       "lojaId": "a695a86c-6427-4664-bc58-1c3753c8d632",
++       "canal": "SITE",
++       "status": "EM_SEPARACAO",
++       "modalidade": "RETIRADA",
++       "enderecoEntrega": null,
++       "subtotal": 1890,
++       "descontoPromocoes": 0,
++       "descontoCupom": 0,
++       "descontoPontos": 0,
++       "frete": 0,
++       "total": 1890,
++       "cupomId": null,
++       "pontosUsados": 0,
++       "pontosGanhos": 0,
++       "metodoPagamento": "CARTAO_CREDITO",
++       "previsaoEntrega": "2026-11-25T17:55:21.872Z",
++       "observacao": null,
++       "cpfNaNota": null,
++       "clienteNome": "Maria Cliente da Silva",
++       "operadorId": null,
++       "caixaId": null,
++       "assinaturaId": null,
++       "motoboyId": null,
++       "despachadoEm": null,
++       "entregueEm": null,
++       "taxaMotoboy": null,
++       "criadoEm": "2026-11-25T16:55:21.876Z",
++       "atualizadoEm": "2026-11-25T16:55:21.965Z",
++       "itens": [
++         {
++           "nome": "Amoxicilina 500mg 21 cápsulas",
++           "quantidade": 1,
++           "total": 1890
++         }
++       ]
++     }
++   ],
++   "avaliacoes": [],
++   "cpf": "52692766407",
++   "atendimentos": []
++ }
+
+ ❯ tests/vistoria.test.ts:256:148
+    254|     const { GET } = await import('@/app/api/conta/exportar/route');
+    255|     const corpo = await (await GET()).text();
+    256|     for (const campo of ['totpSegredoCifrado', 'codigosRecuperacao', '…
+       |                                                                                                               
+                                     ^
+    257|   });
+    258|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V12–V18 · identidade e sessão > V18 link de recuperação de senha nunca vai para o log 
+em produção
+AssertionError: expected '\n[e-mail não enviado — configure RES…' not to contain 'token=ABC'
+
+- Expected
+
+ Test Files  1 failed (1)
+      Tests  25 failed (25)
+   Start at  13:54:53
++ Received
+
+- token=ABC
++
++ [e-mail não enviado — configure RESEND_API_KEY]
++ Para: x@y.com
++ Assunto: Redefinição
++ link secreto https://site/redefinir-senha?token=ABC
++
+
+ ❯ tests/vistoria.test.ts:265:52
+    263|     const { enviarEmail } = await import('@/server/notificacoes');
+    264|     await enviarEmail('x@y.com', 'Redefinição', 'link secreto https://…
+   Duration  29.73s (tests 83%, import 11%, transform 5%, setup 1%)
+
+    265|     expect(espiao.mock.calls.flat().join(' ')).not.toContain('token=AB…
+       |                                                    ^
+    266|     espiao.mockRestore();
+    267|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V19 pagamento simulado NUNCA vale 
+em produção
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/vistoria.test.ts:275:35
+    273|     vi.stubEnv('PAGAMENTOS_SIMULADOS', '1');
+    274|     vi.stubEnv('VERCEL_ENV', 'production');
+    275|     expect(pagamentosSimulados()).toBe(false);
+       |                                   ^
+    276|   });
+    277|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V20 trocar o servidor do WhatsApp 
+exige informar a chave de novo; endereço interno é recusado
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/vistoria.test.ts:285:53
+    283|     await salvarSegredo('EVOLUTION_API_KEY', 'chave-secreta-original-1…
+    284|     const f = new FormData(); f.set('url', 'https://atacante.exemplo.n…
+    285|     expect((await salvarEvolutionAcao(null, f)).ok).toBe(false);
+       |                                                     ^
+    286|     const g = new FormData(); g.set('url', 'https://10.0.0.5:8443'); g…
+    287|     expect((await salvarEvolutionAcao(null, g)).ok).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V21 webhook do WhatsApp recusa 
+corpo gigante mesmo sem Content-Length
+AssertionError: expected 500 to be 413 // Object.is equality
+
+- Expected
++ Received
+
+- 413
++ 500
+
+ ❯ tests/vistoria.test.ts:300:22
+    298|     const corpo = new ReadableStream({ pull(c) { if (n++ < 14) c.enque…
+    299|     const r = await POST(new Request(`http://localhost/api/whatsapp/we…
+    300|     expect(r.status).toBe(413);
+       |                      ^
+    301|     await db.integracao.deleteMany({ where: { chave: 'WHATSAPP_WEBHOOK…
+    302|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V22 link de entregador sem validade 
+NÃO funciona; token inventado não ocupa o banco
+AssertionError: expected { …(13) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "ativo": true,
+  "criadoEm": 2026-11-25T16:55:23.002Z,
+  "id": "eb5e786d-61e4-445c-8dbe-87faee3576af",
+  "latitude": null,
+  "longitude": null,
+  "nome": "Moto Teste",
+  "placa": null,
+  "posicaoEm": null,
+  "taxaPorEntrega": 0,
+  "telefone": "98988887777",
+  "token": "Ays_82eq48JbWPHWAugPb207",
+  "tokenExpiraEm": null,
+  "veiculo": null,
+}
+
+ ❯ tests/vistoria.test.ts:306:44
+    304|   it('V22 link de entregador sem validade NÃO funciona; token inventad…
+    305|     const m = await db.motoboy.create({ data: { nome: 'Moto Teste', te…
+    306|     expect(await motoboyPorToken(m.token)).toBeNull();
+       |                                            ^
+    307|     await db.motoboy.delete({ where: { id: m.id } });
+    308|     await enviarPosicaoAcao('tokeninventadotokeninventado1234', -2.5, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V23 recebimento de compra NÃO 
+aceita mais do que foi pedido ao fornecedor
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/vistoria.test.ts:317:63
+    315|     const validade = new Date(Date.now() + 300 * 86_400_000);
+    316|     const lotes = compra.itens.map((i, n) => ({ itemId: i.id, codigo: …
+    317|     await expect(receberCompra(g, compra.id, 'NF-123', lotes)).rejects…
+       |                                                               ^
+    318|   });
+    319|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V24 banco recusa saldo de pontos, 
+usos de cupom e reserva negativos
+AssertionError: promise resolved "{ …(25) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "aceitaMarketing": true,
++   "ativo": true,
++   "atualizadoEm": 2026-11-25T16:55:23.154Z,
++   "bloqueadoAte": null,
++   "codigosRecuperacao": [],
++   "consentimentoAssistenteEm": null,
++   "consentimentoLgpdEm": 2026-11-25T16:55:10.090Z,
++   "cpfCifrado": "v2.8aae5866.W4lc82Dh2WfXz1SP.p76ozW9naKGUBW2g_Mu2RA.3jyecWm15nyfXpE",
++   "cpfHash": "10ae32ead5a83b93d654ff2353b203b349d2b75bd4a001279474eeecabfdc383",
++   "crf": null,
++   "criadoEm": 2026-11-25T16:55:10.118Z,
++   "email": "cliente@farmacia.local",
++   "id": "e5bb9e41-68bc-4c4c-9f45-a41b32135da3",
++   "lojaId": null,
++   "nascimento": 1988-04-12T00:00:00.000Z,
++   "nome": "Maria Cliente da Silva",
++   "papel": "CLIENTE",
++   "pontos": -1,
++   "senhaHash": 
+"scrypt$YdKrdPHE_aTBLHa5dy9ipw$heXDDMnHpxPfegzsGalK8kjlRAXcIJtQVYSrreC0S5t8hxTXpxO3SvWBkovvSafagPeMX1qw-y7uTv5MrldEQg",
++   "telefone": "98999990000",
++   "telefoneHash": "2e28924fd90e52772290c517bc6e90e69ac781c58f9d25afb523d7437e619adc",
++   "tentativasFalhas": 0,
++   "totpAtivoEm": null,
++   "totpSegredoCifrado": null,
++   "totpUltimoPasso": null,
+  }
+
+ ❯ tests/vistoria.test.ts:322:83
+    320|   it('V24 banco recusa saldo de pontos, usos de cupom e reserva negati…
+    321|     const c = await usuario(CLIENTE);
+    322|     await expect(db.usuario.update({ where: { id: c.id }, data: { pont…
+       |                                                                                   ^
+    323|     const cup = await db.cupom.findFirstOrThrow();
+    324|     await expect(db.cupom.update({ where: { id: cup.id }, data: { usos…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/25]⎯
+
+ FAIL  tests/vistoria.test.ts > V19–V24 · integrações, entregador e configuração > V25 assistente: dose escondida em 
+qualquer campo exibido é bloqueada
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/vistoria.test.ts:335:18
+    333|       informacoes: [], sugestao_sintoma: { sintoma: 'tome 500mg 3x/dia…
+    334|     });
+    335|     expect(r.ok).toBe(false);
+       |                  ^
+    336|   });
+    337| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/25]⎯
+

@@ -96,6 +96,12 @@ const PROIBIDOS: { padrao: RegExp; motivo: string }[] = [
   { padrao: /\b\d+([.,]\d+)?\s?(mg|mcg|g|ml|gotas?|comprimidos?|capsulas?|cps|ui)\b[^.]{0,40}\b(a cada|de \d+ em \d+|vezes (ao|por) dia|por dia|ao dia|diariamente|de manha|a noite|antes|depois)\b/, motivo: 'posologia' },
   { padrao: /\b(tome|tomar|use|usar|aplique|ingira)\b[^.]{0,30}\b\d+\s?(mg|ml|gotas?|comprimidos?|capsulas?|vezes)\b/, motivo: 'posologia' },
   { padrao: /\b(a cada \d+\s?(h|horas))\b/, motivo: 'posologia' },
+  // Variações que escapavam (V25): números por extenso, "3x/dia", "de 8/8h", "de oito em oito horas"
+  { padrao: /\b\d+\s?x\s?(\/|ao |por |)\s?dia\b/, motivo: 'posologia' },
+  { padrao: /\b(de )?\d+\s?\/\s?\d+\s?h(oras)?\b/, motivo: 'posologia' },
+  { padrao: /\b(de )?(uma|duas|tres|quatro|seis|oito|doze|vinte e quatro) em (uma|duas|tres|quatro|seis|oito|doze|vinte e quatro) horas?\b/, motivo: 'posologia' },
+  { padrao: /\b(um|uma|dois|duas|tres|quatro|cinco|meio|meia)\s+(comprimidos?|capsulas?|gotas?|colher(es)?|sache?s?|ampolas?|doses?|vezes)\b/, motivo: 'posologia' },
+  { padrao: /\b(a cada|de) (seis|oito|doze|vinte e quatro) horas\b/, motivo: 'posologia' },
   { padrao: /\b(pode (tomar|usar|misturar|combinar|associar)|e seguro (tomar|usar|misturar)|nao (tem|ha) problema (em )?(tomar|misturar|usar)|pode tomar junto|pode beber)\b/, motivo: 'liberacao_de_uso' },
   { padrao: /\b(recomendo|eu indicaria|indico (o|a|que)|o ideal e (tomar|usar)|voce deve (tomar|usar)|sugiro (tomar|usar|o uso))\b/, motivo: 'recomendacao' },
   { padrao: /\b(serve (sim|para o seu|pro seu|para sua|pra sua)|vai (resolver|curar|melhorar) (o seu|a sua|seu|sua))\b/, motivo: 'adequacao_ao_caso' },
@@ -106,6 +112,31 @@ const PROIBIDOS: { padrao: RegExp; motivo: string }[] = [
 export function verificarResposta(texto: string): { ok: true } | { ok: false; motivo: string } {
   const t = normalizar(texto);
   for (const p of PROIBIDOS) if (p.padrao.test(t)) return { ok: false, motivo: p.motivo };
+  return { ok: true };
+}
+
+type CamposAssistente = {
+  resposta: string;
+  medicamentos: { nome?: string | null; principio_ativo?: string | null; concentracao?: string | null; indicacao?: string | null; confianca?: string }[];
+  informacoes: string[];
+  sugestao_sintoma?: { sintoma: string; principios_ativos: string[] } | null;
+};
+
+/** Concentração é só a dosagem do produto (ex.: "500 mg", "200 mg/5 ml"), nunca instrução de uso. */
+const CONCENTRACAO = /^\d+([.,]\d+)?\s?(mg|mcg|µg|g|ml|ui|%)(\s?\/\s?\d*([.,]\d+)?\s?(ml|g|gota|dose|comprimido))?$/i;
+
+/**
+ * Confere TODOS os campos da resposta estruturada que aparecem para o cliente (V25 da vistoria): antes só
+ * resposta, indicação e informações eram verificadas; nome, princípio ativo, concentração e o sintoma
+ * sugerido iam direto para a tela.
+ */
+export function verificarCamposAssistente(r: CamposAssistente): { ok: true } | { ok: false; motivo: string } {
+  const textos = [
+    r.resposta, ...r.informacoes, r.sugestao_sintoma?.sintoma ?? '', ...(r.sugestao_sintoma?.principios_ativos ?? []),
+    ...r.medicamentos.flatMap((m) => [m.nome ?? '', m.principio_ativo ?? '', m.concentracao ?? '', m.indicacao ?? '']),
+  ];
+  for (const t of textos) { const v = verificarResposta(t); if (!v.ok) return v; }
+  for (const m of r.medicamentos) if (m.concentracao && !CONCENTRACAO.test(m.concentracao.trim())) return { ok: false, motivo: 'posologia' };
   return { ok: true };
 }
 

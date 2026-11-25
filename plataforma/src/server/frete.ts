@@ -22,11 +22,14 @@ export const cepValido = (cep: string) => /^\d{8}$/.test(cep.replace(/\D/g, ''))
 
 // Bairro a partir do CEP (ViaCEP), com cache em memória de 1 dia
 const cacheCep = new Map<string, { bairro: string | null; ate: number }>();
+/** Grava o bairro de um CEP no cache (testes e pré-carga). */
+export const memorizarBairroCep = (cep: string, bairro: string | null) => cacheCep.set(cep.replace(/\D/g, ''), { bairro, ate: Date.now() + 86_400_000 });
 export async function bairroDoCep(cep: string): Promise<string | null> {
   const c = cep.replace(/\D/g, '');
   if (!cepValido(c)) return null;
   const k = cacheCep.get(c);
   if (k && k.ate > Date.now()) return k.bairro;
+  if (process.env.VITEST) return null; // testes não dependem da internet (use memorizarBairroCep)
   let bairro: string | null = null;
   try {
     const r = await fetch(`https://viacep.com.br/ws/${c}/json/`, { signal: AbortSignal.timeout(3500) });
@@ -50,7 +53,11 @@ export async function cotar(destino: { cep?: string | null; bairro?: string | nu
   const lojas = await db.loja.findMany({ where: { ativa: true, centroDistribuicao: false }, orderBy: { nome: 'asc' } });
   const estoque = await disponibilidadePorLoja(itens.map((i) => i.produtoId));
   const entregas: OpcaoEntrega[] = [];
-  const bairro = destino.bairro?.trim() || (destino.cep ? await bairroDoCep(destino.cep) : null);
+  // O bairro OFICIAL do CEP manda na taxa e na área atendida; o digitado pelo cliente só vale quando o
+  // CEP não identifica o bairro (CEP geral de cidade, ViaCEP fora do ar). Evita frete barato com bairro
+  // trocado e entrega fora da área (V08 da vistoria).
+  const bairroCep = destino.cep ? await bairroDoCep(destino.cep) : null;
+  const bairro = bairroCep || destino.bairro?.trim() || null;
 
   if (cfg.ativa && (bairro || destino.cep)) {
     const origem = lojas.find((l) => temTudo(estoque.get(l.id), itens)) ?? null;
@@ -58,10 +65,14 @@ export async function cotar(destino: { cep?: string | null; bairro?: string | nu
     const zona = bairro && origem ? await db.zonaEntrega.findUnique({ where: { lojaId_bairroBusca: { lojaId: origem.id, bairroBusca: normalizar(bairro) } } }) : null;
     let taxa: number | null = zona?.ativo ? zona.taxa : cfg.somenteBairrosCadastrados ? null : cfg.taxaPadrao;
     const prazoMin = zona?.ativo ? zona.prazoMinutos : cfg.prazoPadraoMinutos;
+    const cepNum = Number((destino.cep ?? '').replace(/\D/g, '').slice(0, 5));
+    const foraDaFaixa = !!origem && !!destino.cep && origem.faixasCep.length > 0 && !origem.faixasCep.some((f) => { const [de, ate] = f.split('-').map(Number); return cepNum >= de && cepNum <= (ate || de); });
     if (!origem) {
       entregas.push({ ...base, prazo: '—', preco: 0, previsao: new Date(), disponivel: false, motivo: 'Sem estoque suficiente para entrega agora' });
+    } else if (foraDaFaixa) {
+      entregas.push({ ...base, prazo: '—', preco: 0, previsao: new Date(), disponivel: false, motivo: 'Esse CEP fica fora da nossa área de entrega. Você pode retirar na loja.' });
     } else if (taxa === null) {
-      entregas.push({ ...base, prazo: '—', preco: 0, previsao: new Date(), disponivel: false, motivo: bairro ? `Ainda não entregamos no bairro ${bairro}. Você pode retirar na loja.` : 'Não identificamos o bairro desse CEP. Cadastre o endereço completo.' });
+      entregas.push({ ...base, prazo: '—', preco: 0, previsao: new Date(), disponivel: false, motivo: bairro ? `Ainda não entregamos no bairro ${bairro}${bairroCep ? ' (bairro do seu CEP)' : ''}. Você pode retirar na loja ou falar com a gente pelo WhatsApp.` : 'Não identificamos o bairro desse CEP. Cadastre o endereço completo.' });
     } else if (subtotal < cfg.pedidoMinimo) {
       entregas.push({ ...base, prazo: textoPrazo(prazoMin), preco: taxa, previsao: new Date(), disponivel: false, motivo: `Pedido mínimo para entrega: ${brl(cfg.pedidoMinimo)}` });
     } else {

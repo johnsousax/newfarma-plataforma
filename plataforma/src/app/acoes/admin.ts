@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/server/db';
 import { executar, ErroNegocio } from '@/server/erros';
-import { exigirPermissao, exigirPermissaoSensivel, exigirReautenticacao, ipAtual, lojaDoUsuario } from '@/server/auth';
+import { exigirPermissao, exigirPermissaoSensivel, exigirReautenticacao, ipAtual, lojaDoUsuario, garantirLoja } from '@/server/auth';
 import { temPermissao } from '@/server/permissoes';
 import { auditar } from '@/server/auditoria';
 import { avancarStatus, cancelarPedido } from '@/server/pedidos';
@@ -15,6 +15,7 @@ import { validarSenhaForte } from '@/server/auth';
 import { criarCompra, enviarCompra, receberCompra, abrirCaixa, fecharCaixa, movimentarCaixa, venderBalcao } from '@/server/admin/operacoes';
 import { REGRAS } from '@/lib/dominio';
 import { normalizar, slugificar } from '@/lib/texto';
+import { linkInternoSeguro } from '@/lib/url';
 import { Classificacao, TipoMedicamento, StatusPedido, MetodoPagamento, Papel } from '@/generated/prisma/enums';
 
 const uuid = z.string().uuid();
@@ -314,7 +315,7 @@ export async function salvarPromocao(_: unknown, form: FormData) {
 export async function salvarBanner(_: unknown, form: FormData) {
   const p = z.object({
     titulo: z.string().trim().min(3).max(80), subtitulo: z.string().max(160).optional(), textoBotao: z.string().trim().min(2).max(30),
-    link: z.string().trim().regex(/^\/[\w\-/?=&%.]*$/, 'Use um caminho interno, ex.: /categoria/vitaminas'),
+    link: z.string().trim().refine(linkInternoSeguro, 'Use um caminho interno, ex.: /categoria/vitaminas'),
     corDe: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), corPara: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), ordem: z.coerce.number().int().min(0).max(99),
     svg: z.string().max(400_000).optional(),
   }).safeParse(campos(form));
@@ -463,7 +464,9 @@ export async function marcarTransmitidoSngpc(ids: string[]) {
     const u = await exigirPermissaoSensivel('anvisa');
     if (u.papel !== 'FARMACEUTICO' && u.papel !== 'ADMIN') throw new ErroNegocio('Somente o farmacêutico responsável transmite ao SNGPC.');
     const lista = z.array(uuid).max(500).parse(ids);
-    await db.escrituracao.updateMany({ where: { id: { in: lista } }, data: { transmitidoSngpc: true } });
+    const loja = lojaDoUsuario(u);
+    // Só a escrituração da própria loja (V02)
+    await db.escrituracao.updateMany({ where: { id: { in: lista }, ...(loja ? { lojaId: loja } : {}) }, data: { transmitidoSngpc: true } });
     await auditar('sngpc.transmitido', { usuarioId: u.id, detalhes: { quantidade: lista.length } });
     refresh();
   }, 'Registros marcados como transmitidos');
@@ -484,8 +487,12 @@ export async function salvarMembroEquipe(_: unknown, form: FormData) {
     if (d.papel === 'FARMACEUTICO' && !/^CRF-[A-Z]{2}\s?\d{3,7}$/i.test(d.crf ?? '')) throw new ErroNegocio('Farmacêutico exige CRF válido (ex.: CRF-MA 12345).');
     const id = form.get('id') ? uuid.parse(form.get('id')) : null;
     const lojaId = d.lojaId ? uuid.parse(d.lojaId) : null;
+    // Escalada de privilégio (V03): só o Administrador cria/edita Administrador; ninguém muda o próprio cargo
+    const alvo = id ? await db.usuario.findUnique({ where: { id }, select: { papel: true } }) : null;
+    if (u.papel !== 'ADMIN' && (d.papel === 'ADMIN' || alvo?.papel === 'ADMIN')) throw new ErroNegocio('Somente o Administrador cria ou altera um Administrador.', 403);
+    if (id === u.id && alvo && d.papel !== alvo.papel) throw new ErroNegocio('Você não pode alterar o seu próprio cargo.', 403);
     if (id) {
-      if (id === u.id && d.papel !== 'ADMIN') throw new ErroNegocio('Você não pode remover seu próprio acesso de administrador.');
+      if (id === u.id && d.papel !== 'ADMIN' && u.papel === 'ADMIN') throw new ErroNegocio('Você não pode remover seu próprio acesso de administrador.');
       await db.usuario.update({ where: { id }, data: { nome: d.nome, papel: d.papel, lojaId, crf: d.crf || null } });
       await db.sessao.deleteMany({ where: { usuarioId: id } }); // aplica a nova permissão imediatamente
     } else {
@@ -503,6 +510,7 @@ export async function alternarAtivoUsuario(id: string) {
     const u = await exigirPermissaoSensivel('equipe');
     if (id === u.id) throw new ErroNegocio('Você não pode desativar a si mesmo.');
     const alvo = await db.usuario.findUniqueOrThrow({ where: { id: uuid.parse(id) } });
+    if (alvo.papel === 'ADMIN' && u.papel !== 'ADMIN') throw new ErroNegocio('Somente o Administrador desativa um Administrador.', 403);
     await db.usuario.update({ where: { id: alvo.id }, data: { ativo: !alvo.ativo } });
     if (alvo.ativo) await db.sessao.deleteMany({ where: { usuarioId: alvo.id } });
     await auditar(alvo.ativo ? 'usuario.desativado' : 'usuario.ativado', { usuarioId: u.id, alvo: alvo.id });
@@ -680,6 +688,8 @@ export async function salvarZonaAcao(_: unknown, form: FormData) {
 export async function excluirZonaAcao(id: string) {
   return executar(async () => {
     const u = await exigirPermissao('lojas');
+    const z0 = await db.zonaEntrega.findUniqueOrThrow({ where: { id: uuid.parse(id) }, select: { lojaId: true } });
+    garantirLoja(u, z0.lojaId);
     await db.zonaEntrega.delete({ where: { id: uuid.parse(id) } });
     await auditar('zona.excluida', { usuarioId: u.id, alvo: id });
     refresh();
@@ -741,6 +751,7 @@ export async function gerarNotaAcao(pedidoId: string) {
   return executar(async () => {
     const u = await exigirPermissao('notas');
     const { gerarNfce } = await import('@/server/fiscal/nfce');
+    garantirLoja(u, (await db.pedido.findUniqueOrThrow({ where: { id: uuid.parse(pedidoId) }, select: { lojaId: true } })).lojaId);
     const n = await gerarNfce(uuid.parse(pedidoId), u.id);
     refresh();
     return n;
@@ -752,6 +763,7 @@ export async function cancelarNotaAcao(id: string, justificativa?: string) {
     await exigirPermissao('notas');
     const u = await exigirPermissaoSensivel('cancelarNota');
     const { cancelarNota } = await import('@/server/fiscal/nfce');
+    garantirLoja(u, (await db.notaFiscal.findUniqueOrThrow({ where: { id: uuid.parse(id) }, select: { pedido: { select: { lojaId: true } } } })).pedido.lojaId);
     await cancelarNota(uuid.parse(id), justificativa ?? '', u.id);
     refresh();
   }, 'Nota cancelada');
@@ -855,10 +867,14 @@ export async function rotacionarTokenWebhookAcao() {
 export async function salvarEvolutionAcao(_: unknown, form: FormData) {
   return executar(async () => {
     const u = await exigirPermissaoSensivel('configuracoes');
-    const { salvarSegredo, INTEGRACOES } = await import('@/server/integracoes');
+    const { salvarSegredo, obterSegredo, exigirHostPublico, INTEGRACOES } = await import('@/server/integracoes');
     const url = String(form.get('url') ?? '').trim().replace(/\/+$/, '');
     const chave = String(form.get('chave') ?? '').trim();
     if (!INTEGRACOES.EVOLUTION_URL.formato.test(url)) throw new ErroNegocio('Endereço inválido. Use https://seu-servidor.com');
+    // Trocar o servidor sem informar a chave mandaria a chave salva para o servidor novo (V20)
+    const anterior = await obterSegredo('EVOLUTION_URL');
+    if (anterior && new URL(anterior).host !== new URL(url).host && !chave) throw new ErroNegocio('Ao trocar o servidor, informe também a chave da Evolution API desse servidor.');
+    await exigirHostPublico(url);
     await salvarSegredo('EVOLUTION_URL', url, u.id);
     if (chave) {
       if (!INTEGRACOES.EVOLUTION_API_KEY.formato.test(chave)) throw new ErroNegocio('Chave inválida.');
@@ -980,6 +996,7 @@ export async function salvarFuncionarioAcao(_: unknown, form: FormData) {
       ...(cpf ? { cpfCifrado: cifrar(cpf) } : {}), ...(pix ? { pixCifrado: cifrar(pix) } : {}),
     };
     const id = uuidOpc(form.get('id'));
+    if (dados.usuarioId && u.papel !== 'ADMIN' && (await db.usuario.findUnique({ where: { id: dados.usuarioId }, select: { papel: true } }))?.papel === 'ADMIN') throw new ErroNegocio('Somente o Administrador vincula o próprio acesso a um funcionário.', 403);
     try {
       const f = id ? await db.funcionario.update({ where: { id }, data: dados }) : await db.funcionario.create({ data: dados });
       await auditar(id ? 'funcionario.editado' : 'funcionario.criado', { usuarioId: u.id, alvo: f.id });
@@ -998,6 +1015,9 @@ export async function desligarFuncionarioAcao(id: string, data?: string) {
   return executar(async () => {
     const u = await exigirPermissaoSensivel('funcionarios');
     const quando = data && /^\d{4}-\d{2}-\d{2}$/.test(data) ? new Date(`${data}T12:00:00-03:00`) : new Date();
+    const antes = await db.funcionario.findUniqueOrThrow({ where: { id: uuid.parse(id) }, select: { usuarioId: true } });
+    const acesso = antes.usuarioId ? await db.usuario.findUnique({ where: { id: antes.usuarioId }, select: { papel: true } }) : null;
+    if (acesso?.papel === 'ADMIN' && u.papel !== 'ADMIN') throw new ErroNegocio('Somente o Administrador desliga o acesso de um Administrador.', 403);
     const f = await db.funcionario.update({ where: { id: uuid.parse(id) }, data: { ativo: false, demissao: quando } });
     if (f.usuarioId) { await db.usuario.update({ where: { id: f.usuarioId }, data: { ativo: false } }); await db.sessao.deleteMany({ where: { usuarioId: f.usuarioId } }); }
     await auditar('funcionario.desligado', { usuarioId: u.id, alvo: id });

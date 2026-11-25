@@ -18,14 +18,14 @@ const mascaraCpf = (c: string) => c.replace(/\D/g, '').replace(/^(\d{3})\d{6}(\d
 
 async function Comanda({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  await paginaAdmin('pedidos');
+  const operador = await paginaAdmin('pedidos');
   const [{ id }, sp, cfg] = await Promise.all([params, searchParams, configuracoes()]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const p = await db.pedido.findUnique({
     where: { id },
     include: { itens: true, loja: true, usuario: { select: { nome: true, telefone: true } }, motoboy: { select: { nome: true } }, cupom: { select: { codigo: true } }, pagamentos: { where: { status: 'APROVADO' }, select: { id: true }, take: 1 }, notas: { where: { status: { not: 'CANCELADA' } }, select: { numero: true, serie: true, chaveAcesso: true }, take: 1 } },
   });
-  if (!p) notFound();
+  if (!p || (operador.papel !== 'ADMIN' && operador.lojaId && p.lojaId !== operador.lojaId)) notFound(); // comanda de outra loja (V02)
   const { impressao: imp, contato } = cfg;
   const e = p.enderecoEntrega as EnderecoPedido | null;
   const cpf = imp.mostrarCpf && p.cpfNaNota ? mascaraCpf(decifrar(p.cpfNaNota) ?? p.cpfNaNota) : null;

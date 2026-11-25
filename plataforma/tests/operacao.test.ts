@@ -3,6 +3,7 @@ import { db } from '@/server/db';
 import { adicionarItem, carrinhoAtual } from '@/server/carrinho';
 import { criarPedido, confirmarPix, avancarStatus, confirmarEntregaMotoboy } from '@/server/pedidos';
 import { despachar, novoToken, registrarPosicao } from '@/server/entregas';
+import { memorizarBairroCep } from '@/server/frete';
 import { temPermissao, salvarMatriz, restaurarPadrao } from '@/server/permissoes';
 import { gerarNfce } from '@/server/fiscal/nfce';
 import { chaveAcesso, dvModulo11 } from '@/server/fiscal/chave';
@@ -32,6 +33,7 @@ describe('entregas com motoboy', () => {
     const cliente = await logar(CLIENTE);
     const loja = await lojaPaulista();
     const end = await enderecoPrincipal(cliente.id);
+    memorizarBairroCep(end.cep, end.bairro); // o bairro do CEP confere com o do endereço (sem consultar a internet)
     await db.zonaEntrega.upsert({ where: { lojaId_bairroBusca: { lojaId: loja.id, bairroBusca: end.bairro.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') } }, create: { lojaId: loja.id, bairro: end.bairro, bairroBusca: end.bairro.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), taxa: 500, prazoMinutos: 45 }, update: { ativo: true, taxa: 500 } });
     const p = await produto({ principioAtivo: 'loratadina' });
     await definirEstoque(p.id, loja.id, 20);
@@ -41,7 +43,7 @@ describe('entregas com motoboy', () => {
     await confirmarPix(pagamento!.id, 'teste');
     const atendente = await usuario(ATEND);
     await avancarStatus(atendente, pedido.id, 'EM_SEPARACAO', 'ip');
-    const m = await db.motoboy.create({ data: { nome: 'Teste Moto', telefone: '11999990000', taxaPorEntrega: 400, token: novoToken() } });
+    const m = await db.motoboy.create({ data: { nome: 'Teste Moto', telefone: '11999990000', taxaPorEntrega: 400, token: novoToken(), tokenExpiraEm: new Date(Date.now() + 86_400_000) } });
     await despachar(atendente, pedido.id, m.id, 'ip');
     const emRota = await db.pedido.findUniqueOrThrow({ where: { id: pedido.id } });
     expect(emRota).toMatchObject({ status: 'SAIU_PARA_ENTREGA', motoboyId: m.id, taxaMotoboy: 400 });

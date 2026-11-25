@@ -2,6 +2,7 @@ import 'server-only';
 import { db } from './db';
 import { cifrar, decifrar } from './cripto';
 import { auditar } from './auditoria';
+import { ErroNegocio } from './erros';
 
 /** Integrações configuráveis pelo painel. O valor fica cifrado no banco (AES-256-GCM). */
 export const INTEGRACOES = {
@@ -65,5 +66,33 @@ export async function situacaoIntegracoes() {
   });
 }
 
-/** Pagamentos simulados: ligados fora de produção, ou em produção só com PAGAMENTOS_SIMULADOS=1 (fase de testes). */
-export const pagamentosSimulados = () => process.env.NODE_ENV !== 'production' || process.env.PAGAMENTOS_SIMULADOS === '1';
+/** IP de rede interna, loopback, link-local (inclui metadados de nuvem 169.254.169.254) ou reservado. */
+export function ipInterno(ip: string) {
+  const v4 = ip.replace(/^::ffff:/, '');
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) {
+    const [a, b] = v4.split('.').map(Number);
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  const v6 = ip.toLowerCase();
+  return v6 === '::1' || v6 === '::' || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe80');
+}
+
+/**
+ * Servidor externo configurado pelo painel: o nome precisa resolver só para IPs públicos (o site não pode
+ * ser usado para sondar a rede interna nem os metadados da nuvem — V20 da vistoria).
+ */
+export async function exigirHostPublico(url: string) {
+  const { hostname } = new URL(url);
+  const { lookup } = await import('node:dns/promises');
+  const enderecos = await lookup(hostname.replace(/^\[|\]$/g, ''), { all: true }).catch(() => null);
+  if (!enderecos?.length) throw new ErroNegocio('Não foi possível encontrar esse servidor. Confira o endereço.');
+  if (enderecos.some((e) => ipInterno(e.address))) throw new ErroNegocio('Endereço de rede interna não é permitido. Use o endereço público do servidor.');
+}
+
+/**
+ * Pagamentos simulados: ligados fora de produção e nas PRÉVIAS da Vercel com PAGAMENTOS_SIMULADOS=1.
+ * Nunca no ambiente de produção da Vercel, nem com a variável ligada por engano: lá um "cartão" inventado
+ * ou o simulador de PIX aprovariam pedidos sem dinheiro (V19 da vistoria).
+ */
+export const pagamentosSimulados = () =>
+  process.env.NODE_ENV !== 'production' || (process.env.PAGAMENTOS_SIMULADOS === '1' && process.env.VERCEL_ENV !== 'production');

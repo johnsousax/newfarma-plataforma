@@ -65,6 +65,10 @@ enum MetodoPagamento {
   CARTAO_DEBITO
   PIX
   DINHEIRO
+  /// Fiado: lançado na conta de crediário do cliente (só no balcão)
+  CREDIARIO
+  /// Compra pelo convênio da empresa do cliente (só no balcão)
+  CONVENIO
 }
 
 enum StatusPagamento {
@@ -131,9 +135,9 @@ enum TipoMovCaixa {
 // ─────────────────────────────── Lojas e pessoas ───────────────────────────────
 
 model Loja {
-  id                 String   @id @default(uuid())
+  id                 String        @id @default(uuid())
   nome               String
-  slug               String   @unique
+  slug               String        @unique
   cnpj               String
   telefone           String
   cep                String
@@ -145,91 +149,94 @@ model Loja {
   horario            String
   /// Faixas de CEP atendidas com entrega local, ex.: ["01000-03999", "04000-04999"]
   faixasCep          String[]
-  aceitaExpressa     Boolean  @default(true)
+  aceitaExpressa     Boolean       @default(true)
   /// Centro de distribuição: atende entregas padrão para todo o Brasil
-  centroDistribuicao Boolean  @default(false)
-  ativa              Boolean  @default(true)
+  centroDistribuicao Boolean       @default(false)
+  ativa              Boolean       @default(true)
   latitude           Float?
   longitude          Float?
-  criadoEm           DateTime @default(now())
+  criadoEm           DateTime      @default(now())
   zonas              ZonaEntrega[]
 
-  equipe   Usuario[]
-  lotes    Lote[]
-  pedidos  Pedido[]
-  compras  PedidoCompra[]
-  caixas   CaixaSessao[]
+  equipe     Usuario[]
+  lotes      Lote[]
+  pedidos    Pedido[]
+  compras    PedidoCompra[]
+  caixas     CaixaSessao[]
   movimentos MovimentoEstoque[]
 }
 
 model Usuario {
-  id               String    @id @default(uuid())
-  nome             String
-  email            String    @unique
-  senhaHash        String
+  id                        String    @id @default(uuid())
+  nome                      String
+  email                     String    @unique
+  senhaHash                 String
   /// CPF cifrado (AES-256-GCM) + hash para busca/unicidade sem expor o dado
-  cpfCifrado       String?
-  cpfHash          String?   @unique
+  cpfCifrado                String?
+  cpfHash                   String?   @unique
   /// Telefone cifrado (transparente, src/server/cifra-campos.ts) + índice HMAC para o WhatsApp achar o cadastro
-  telefone         String?
-  telefoneHash     String?
-  nascimento       DateTime?
-  papel            Papel     @default(CLIENTE)
-  lojaId           String?
-  loja             Loja?     @relation(fields: [lojaId], references: [id])
-  crf              String?
-  pontos           Int       @default(0)
-  consentimentoLgpdEm DateTime?
+  telefone                  String?
+  telefoneHash              String?
+  nascimento                DateTime?
+  papel                     Papel     @default(CLIENTE)
+  lojaId                    String?
+  loja                      Loja?     @relation(fields: [lojaId], references: [id])
+  crf                       String?
+  pontos                    Int       @default(0)
+  consentimentoLgpdEm       DateTime?
   /// Consentimento específico para o assistente tratar dados de saúde (LGPD art. 11)
   consentimentoAssistenteEm DateTime?
-  aceitaMarketing  Boolean   @default(false)
-  tentativasFalhas Int       @default(0)
-  bloqueadoAte     DateTime?
+  aceitaMarketing           Boolean   @default(false)
+  tentativasFalhas          Int       @default(0)
+  bloqueadoAte              DateTime?
   /// Verificação em duas etapas (TOTP, RFC 6238): segredo cifrado, ativação e último passo usado (anti-reuso)
-  totpSegredoCifrado String?
-  totpAtivoEm        DateTime?
-  totpUltimoPasso    Int?
+  totpSegredoCifrado        String?
+  totpAtivoEm               DateTime?
+  totpUltimoPasso           Int?
   /// Códigos de recuperação de uso único (somente o hash)
-  codigosRecuperacao String[]  @default([])
-  ativo            Boolean   @default(true)
-  criadoEm         DateTime  @default(now())
-  atualizadoEm     DateTime  @updatedAt
+  codigosRecuperacao        String[]  @default([])
+  ativo                     Boolean   @default(true)
+  criadoEm                  DateTime  @default(now())
+  atualizadoEm              DateTime  @updatedAt
 
-  sessoes      Sessao[]
-  enderecos    Endereco[]
-  pedidos      Pedido[]      @relation("PedidosCliente")
-  favoritos    Favorito[]
-  avaliacoes   Avaliacao[]
-  carrinho     Carrinho?
-  assinaturas  Assinatura[]
-  lembretes    Lembrete[]
-  movPontos    MovimentoPontos[]
-  receitas     Receita[]     @relation("ReceitasCliente")
-  receitasAvaliadas Receita[] @relation("ReceitasFarmaceutico")
-  caixas       CaixaSessao[]
-  tokensSenha  TokenSenha[]
-  conversas    Conversa[]    @relation("ConversasCliente")
-  conversasAtendidas Conversa[] @relation("ConversasFarmaceutico")
+  /// Comissão sobre as vendas em pontos-base (150 = 1,5%)
+  comissaoBp Int @default(0)
+
+  sessoes            Sessao[]
+  enderecos          Endereco[]
+  pedidos            Pedido[]          @relation("PedidosCliente")
+  favoritos          Favorito[]
+  avaliacoes         Avaliacao[]
+  carrinho           Carrinho?
+  assinaturas        Assinatura[]
+  lembretes          Lembrete[]
+  movPontos          MovimentoPontos[]
+  receitas           Receita[]         @relation("ReceitasCliente")
+  receitasAvaliadas  Receita[]         @relation("ReceitasFarmaceutico")
+  caixas             CaixaSessao[]
+  tokensSenha        TokenSenha[]
+  conversas          Conversa[]        @relation("ConversasCliente")
+  conversasAtendidas Conversa[]        @relation("ConversasFarmaceutico")
 
   @@index([papel])
   @@index([telefoneHash])
 }
 
 model Sessao {
-  id        String   @id @default(uuid())
-  tokenHash String   @unique
-  usuarioId String
-  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  expiraEm  DateTime
-  ip        String?
-  userAgent String?
+  id              String    @id @default(uuid())
+  tokenHash       String    @unique
+  usuarioId       String
+  usuario         Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEm        DateTime
+  ip              String?
+  userAgent       String?
   /// Senha conferida, aguardando o código do autenticador (a sessão ainda não vale)
   mfaPendente     Boolean   @default(false)
   tentativasMfa   Int       @default(0)
   /// Última confirmação de identidade (libera ações sensíveis por alguns minutos)
   reautenticadoEm DateTime?
   ultimoUsoEm     DateTime  @default(now())
-  criadoEm  DateTime @default(now())
+  criadoEm        DateTime  @default(now())
 
   @@index([usuarioId])
 }
@@ -291,57 +298,57 @@ model Marca {
 }
 
 model Produto {
-  id                 String          @id @default(uuid())
-  sku                String          @unique
-  ean                String?         @unique
-  nome               String
-  slug               String          @unique
+  id                String          @id @default(uuid())
+  sku               String          @unique
+  ean               String?         @unique
+  nome              String
+  slug              String          @unique
   /// Texto normalizado (minúsculo, sem acento) para busca
-  busca              String
-  descricaoCurta     String
-  descricao          String
-  marcaId            String
-  marca              Marca           @relation(fields: [marcaId], references: [id])
-  categoriaId        String
-  categoria          Categoria       @relation(fields: [categoriaId], references: [id])
-  classificacao      Classificacao
-  tipo               TipoMedicamento @default(NAO_SE_APLICA)
-  principioAtivo     String?
-  concentracao       String?
-  formaFarmaceutica  String?
-  apresentacao       String?
-  registroAnvisa     String?
-  indicacoes         String?
-  contraindicacoes   String?
-  modoDeUsar         String?
-  advertencias       String?
+  busca             String
+  descricaoCurta    String
+  descricao         String
+  marcaId           String
+  marca             Marca           @relation(fields: [marcaId], references: [id])
+  categoriaId       String
+  categoria         Categoria       @relation(fields: [categoriaId], references: [id])
+  classificacao     Classificacao
+  tipo              TipoMedicamento @default(NAO_SE_APLICA)
+  principioAtivo    String?
+  concentracao      String?
+  formaFarmaceutica String?
+  apresentacao      String?
+  registroAnvisa    String?
+  indicacoes        String?
+  contraindicacoes  String?
+  modoDeUsar        String?
+  advertencias      String?
   /// Preço de venda
-  preco              Int
+  preco             Int
   /// Preço "de" (riscado) para comunicar desconto
-  precoDe            Int?
+  precoDe           Int?
   /// Preço Máximo ao Consumidor (CMED) — o preço de venda nunca pode superá-lo
-  pmc                Int?
+  pmc               Int?
   /// Custo médio (para margem nos relatórios)
-  custo              Int?
-  icone              String          @default("💊")
-  estoqueMinimo      Int             @default(10)
-  pesoGramas         Int             @default(100)
+  custo             Int?
+  icone             String          @default("💊")
+  estoqueMinimo     Int             @default(10)
+  pesoGramas        Int             @default(100)
   /// Dados fiscais (NF-e / NFC-e)
-  ncm                String?
-  cest               String?
-  cfop               String?
+  ncm               String?
+  cest              String?
+  cfop              String?
   /// Origem da mercadoria (0 = nacional ... 8)
-  origemFiscal       Int             @default(0)
+  origemFiscal      Int             @default(0)
   /// CSOSN (Simples) ou CST do ICMS
-  cstIcms            String?
-  unidade            String          @default("UN")
-  ativo              Boolean         @default(true)
-  destaque           Boolean         @default(false)
+  cstIcms           String?
+  unidade           String          @default("UN")
+  ativo             Boolean         @default(true)
+  destaque          Boolean         @default(false)
   /// Unidades vendidas (alimenta "mais vendidos")
-  vendas             Int             @default(0)
-  tags               String[]
-  criadoEm           DateTime        @default(now())
-  atualizadoEm       DateTime        @updatedAt
+  vendas            Int             @default(0)
+  tags              String[]
+  criadoEm          DateTime        @default(now())
+  atualizadoEm      DateTime        @updatedAt
 
   lotes          Lote[]
   movimentos     MovimentoEstoque[]
@@ -569,6 +576,10 @@ model Pedido {
   entregueEm        DateTime?
   /// Valor repassado ao motoboy por esta entrega
   taxaMotoboy       Int?
+  /// Vendedor que atendeu (comissão); no balcão, padrão = operador do caixa
+  vendedorId        String?
+  contaCrediarioId  String?
+  convenioId        String?
   notas             NotaFiscal[]
   criadoEm          DateTime         @default(now())
   atualizadoEm      DateTime         @updatedAt
@@ -641,26 +652,26 @@ model Pagamento {
 // ─────────────────────────────── ANVISA ───────────────────────────────
 
 model Receita {
-  id               String        @id @default(uuid())
-  pedidoId         String
-  pedido           Pedido        @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  usuarioId        String
-  usuario          Usuario       @relation("ReceitasCliente", fields: [usuarioId], references: [id])
+  id                 String        @id @default(uuid())
+  pedidoId           String
+  pedido             Pedido        @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  usuarioId          String
+  usuario            Usuario       @relation("ReceitasCliente", fields: [usuarioId], references: [id])
   /// Arquivo cifrado com AES-256-GCM (dado sensível de saúde — LGPD art. 11)
-  arquivoCifrado   Bytes
+  arquivoCifrado     Bytes
   /// Impressão digital (HMAC) do arquivo: detecta a mesma receita reutilizada em outro pedido
-  arquivoHash      String?
-  mime             String
-  tamanho          Int
-  prescritorCifrado String
+  arquivoHash        String?
+  mime               String
+  tamanho            Int
+  prescritorCifrado  String
   registroPrescritor String
-  dataEmissao      DateTime
-  status           StatusReceita @default(PENDENTE)
-  farmaceuticoId   String?
-  farmaceutico     Usuario?      @relation("ReceitasFarmaceutico", fields: [farmaceuticoId], references: [id])
-  observacao       String?
-  avaliadoEm       DateTime?
-  criadoEm         DateTime      @default(now())
+  dataEmissao        DateTime
+  status             StatusReceita @default(PENDENTE)
+  farmaceuticoId     String?
+  farmaceutico       Usuario?      @relation("ReceitasFarmaceutico", fields: [farmaceuticoId], references: [id])
+  observacao         String?
+  avaliadoEm         DateTime?
+  criadoEm           DateTime      @default(now())
 
   escrituracoes Escrituracao[]
 
@@ -796,20 +807,20 @@ model PedidoCompraItem {
 // ─────────────────────────────── PDV / Caixa ───────────────────────────────
 
 model CaixaSessao {
-  id                 String          @id @default(uuid())
-  lojaId             String
-  loja               Loja            @relation(fields: [lojaId], references: [id])
-  operadorId         String
-  operador           Usuario         @relation(fields: [operadorId], references: [id])
-  status             StatusCaixa     @default(ABERTO)
-  valorAbertura      Int
-  valorInformado     Int?
-  valorEsperado      Int?
-  diferenca          Int?
-  abertoEm           DateTime        @default(now())
-  fechadoEm          DateTime?
-  movimentos         CaixaMovimento[]
-  vendas             Pedido[]
+  id             String           @id @default(uuid())
+  lojaId         String
+  loja           Loja             @relation(fields: [lojaId], references: [id])
+  operadorId     String
+  operador       Usuario          @relation(fields: [operadorId], references: [id])
+  status         StatusCaixa      @default(ABERTO)
+  valorAbertura  Int
+  valorInformado Int?
+  valorEsperado  Int?
+  diferenca      Int?
+  abertoEm       DateTime         @default(now())
+  fechadoEm      DateTime?
+  movimentos     CaixaMovimento[]
+  vendas         Pedido[]
 
   @@index([lojaId, status])
 }
@@ -836,6 +847,8 @@ model Auditoria {
   alvo         String?
   ip           String?
   detalhes     Json?
+  /// 1 = hash com a ordem original das chaves (antigo); 2 = JSON canônico (chaves ordenadas)
+  versaoHash   Int      @default(1)
   hashAnterior String
   hash         String
   criadoEm     DateTime @default(now())
@@ -890,39 +903,39 @@ enum AutorMensagem {
 }
 
 model Conversa {
-  id             String         @id @default(uuid())
-  usuarioId      String
-  usuario        Usuario        @relation("ConversasCliente", fields: [usuarioId], references: [id], onDelete: Cascade)
-  status         StatusConversa @default(ASSISTENTE)
+  id                   String         @id @default(uuid())
+  usuarioId            String
+  usuario              Usuario        @relation("ConversasCliente", fields: [usuarioId], references: [id], onDelete: Cascade)
+  status               StatusConversa @default(ASSISTENTE)
   /// Título curto para o histórico (gerado da primeira pergunta)
-  titulo         String?
-  farmaceuticoId String?
-  farmaceutico   Usuario?       @relation("ConversasFarmaceutico", fields: [farmaceuticoId], references: [id])
+  titulo               String?
+  farmaceuticoId       String?
+  farmaceutico         Usuario?       @relation("ConversasFarmaceutico", fields: [farmaceuticoId], references: [id])
   /// Motivo do encaminhamento ao farmacêutico (ex.: interação, posologia, emergência)
   motivoEncaminhamento String?
-  emergencia     Boolean        @default(false)
-  criadoEm       DateTime       @default(now())
-  atualizadoEm   DateTime       @updatedAt
-  mensagens      Mensagem[]
+  emergencia           Boolean        @default(false)
+  criadoEm             DateTime       @default(now())
+  atualizadoEm         DateTime       @updatedAt
+  mensagens            Mensagem[]
 
   @@index([status, atualizadoEm])
   @@index([usuarioId, atualizadoEm])
 }
 
 model Mensagem {
-  id         String        @id @default(uuid())
-  conversaId String
-  conversa   Conversa      @relation(fields: [conversaId], references: [id], onDelete: Cascade)
-  autor      AutorMensagem
-  autorId    String?
+  id                String        @id @default(uuid())
+  conversaId        String
+  conversa          Conversa      @relation(fields: [conversaId], references: [id], onDelete: Cascade)
+  autor             AutorMensagem
+  autorId           String?
   /// Texto cifrado (AES-256-GCM): conversa sobre saúde é dado sensível
-  textoCifrado String
+  textoCifrado      String
   /// Resposta estruturada do assistente (medicamentos identificados etc.), cifrada
-  dadosCifrados String?
+  dadosCifrados     String?
   /// A imagem NÃO é guardada; só registramos que houve uma
-  teveImagem Boolean       @default(false)
+  teveImagem        Boolean       @default(false)
   bloqueadaPorRegra String?
-  criadoEm   DateTime      @default(now())
+  criadoEm          DateTime      @default(now())
 
   @@index([conversaId, criadoEm])
 }
@@ -1000,26 +1013,26 @@ enum StatusNota {
 }
 
 model NotaFiscal {
-  id           String     @id @default(uuid())
-  pedidoId     String
-  pedido       Pedido     @relation(fields: [pedidoId], references: [id])
-  modelo       ModeloNota @default(NFCE)
-  serie        Int
-  numero       Int
-  ambiente     String
-  status       StatusNota @default(PENDENTE)
-  chaveAcesso  String     @unique
-  protocolo    String?
+  id            String     @id @default(uuid())
+  pedidoId      String
+  pedido        Pedido     @relation(fields: [pedidoId], references: [id])
+  modelo        ModeloNota @default(NFCE)
+  serie         Int
+  numero        Int
+  ambiente      String
+  status        StatusNota @default(PENDENTE)
+  chaveAcesso   String     @unique
+  protocolo     String?
   /// Documento pronto para o provedor (layout 4.00 em JSON)
-  conteudo     Json
+  conteudo      Json
   xmlAutorizado String?
-  motivo       String?
-  valorTotal   Int
-  provedor     String
-  emitidaPor   String?
-  autorizadaEm DateTime?
-  canceladaEm  DateTime?
-  criadoEm     DateTime   @default(now())
+  motivo        String?
+  valorTotal    Int
+  provedor      String
+  emitidaPor    String?
+  autorizadaEm  DateTime?
+  canceladaEm   DateTime?
+  criadoEm      DateTime   @default(now())
 
   @@unique([modelo, serie, numero, ambiente])
   @@index([pedidoId])
@@ -1037,37 +1050,37 @@ enum StatusMensagemWhats {
 }
 
 model WhatsappConversa {
-  id             String             @id @default(uuid())
+  id           String             @id @default(uuid())
   /// Número com DDI, só dígitos
-  telefone       String             @unique
-  nome           String?
-  usuarioId      String?
-  ultimaPrevia   String?
-  ultimaEm       DateTime           @default(now())
-  naoLidas       Int                @default(0)
-  arquivada      Boolean            @default(false)
-  criadoEm       DateTime           @default(now())
-  mensagens      WhatsappMensagem[]
+  telefone     String             @unique
+  nome         String?
+  usuarioId    String?
+  ultimaPrevia String?
+  ultimaEm     DateTime           @default(now())
+  naoLidas     Int                @default(0)
+  arquivada    Boolean            @default(false)
+  criadoEm     DateTime           @default(now())
+  mensagens    WhatsappMensagem[]
 
   @@index([ultimaEm])
 }
 
 model WhatsappMensagem {
-  id          String              @id @default(uuid())
-  conversaId  String
-  conversa    WhatsappConversa    @relation(fields: [conversaId], references: [id], onDelete: Cascade)
-  externoId   String?             @unique
-  deMim       Boolean
+  id           String              @id @default(uuid())
+  conversaId   String
+  conversa     WhatsappConversa    @relation(fields: [conversaId], references: [id], onDelete: Cascade)
+  externoId    String?             @unique
+  deMim        Boolean
   /// texto | imagem | audio | video | documento | figurinha | outro
-  tipo        String              @default("texto")
+  tipo         String              @default("texto")
   /// Conteúdo cifrado (pode conter dados de saúde)
   textoCifrado String?
-  midia       Bytes?
-  midiaMime   String?
-  arquivoNome String?
-  status      StatusMensagemWhats @default(RECEBIDA)
-  autorId     String?
-  criadoEm    DateTime            @default(now())
+  midia        Bytes?
+  midiaMime    String?
+  arquivoNome  String?
+  status       StatusMensagemWhats @default(RECEBIDA)
+  autorId      String?
+  criadoEm     DateTime            @default(now())
 
   @@index([conversaId, criadoEm])
 }
@@ -1146,7 +1159,7 @@ model Lancamento {
 // ─────────────────────────────── Funcionários (RH) ───────────────────────────────
 
 model Funcionario {
-  id               String                   @id @default(uuid())
+  id               String                  @id @default(uuid())
   nome             String
   cpfCifrado       String?
   rg               String?
@@ -1156,22 +1169,22 @@ model Funcionario {
   endereco         String?
   cargo            String
   setor            String?
-  tipoContrato     String                   @default("CLT")
+  tipoContrato     String                  @default("CLT")
   admissao         DateTime
   demissao         DateTime?
   salario          Int
-  valeTransporte   Int                      @default(0)
-  valeRefeicao     Int                      @default(0)
-  outrosBeneficios Int                      @default(0)
+  valeTransporte   Int                     @default(0)
+  valeRefeicao     Int                     @default(0)
+  outrosBeneficios Int                     @default(0)
   jornada          String?
   escala           String?
   crf              String?
   pixCifrado       String?
   /// Acesso ao sistema (se tiver login)
-  usuarioId        String?                  @unique
-  ativo            Boolean                  @default(true)
+  usuarioId        String?                 @unique
+  ativo            Boolean                 @default(true)
   observacoes      String?
-  criadoEm         DateTime                 @default(now())
+  criadoEm         DateTime                @default(now())
   ocorrencias      OcorrenciaFuncionario[]
   lancamentos      Lancamento[]
 }
@@ -1190,4 +1203,233 @@ model OcorrenciaFuncionario {
   criadoEm      DateTime    @default(now())
 
   @@index([funcionarioId, inicio])
+}
+
+// ─────────────── Crediário, convênios, orçamentos, inventário e cotação ───────────────
+
+/// Empresa conveniada: os funcionários dela compram e a empresa paga (ou desconta em folha)
+model Convenio {
+  id                 String           @id @default(uuid())
+  nome               String
+  cnpj               String?
+  contato            String?
+  telefone           String?
+  email              String?
+  /// Desconto do convênio em pontos-base (500 = 5%)
+  descontoBp         Int              @default(0)
+  /// Dia do mês em que a fatura do convênio fecha
+  diaFechamento      Int              @default(25)
+  prazoPagamentoDias Int              @default(10)
+  limitePadrao       Int              @default(30000)
+  ativo              Boolean          @default(true)
+  criadoEm           DateTime         @default(now())
+  contas             ContaCrediario[]
+}
+
+/// Conta de crediário (fiado) de um cliente — própria ou de um conveniado
+model ContaCrediario {
+  id               String               @id @default(uuid())
+  nome             String
+  cpfHash          String?              @unique
+  cpfFinal         String?
+  telefone         String?
+  usuarioId        String?
+  convenioId       String?
+  convenio         Convenio?            @relation(fields: [convenioId], references: [id])
+  matricula        String?
+  limite           Int
+  /// Dia do mês em que as compras do crediário vencem
+  diaVencimento    Int                  @default(10)
+  bloqueada        Boolean              @default(false)
+  ativa            Boolean              @default(true)
+  observacao       String?
+  ultimaCobrancaEm DateTime?
+  criadoEm         DateTime             @default(now())
+  movimentos       MovimentoCrediario[]
+
+  @@index([convenioId])
+}
+
+enum TipoMovCrediario {
+  COMPRA
+  PAGAMENTO
+  ESTORNO
+  AJUSTE
+}
+
+model MovimentoCrediario {
+  id             String           @id @default(uuid())
+  contaId        String
+  conta          ContaCrediario   @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  tipo           TipoMovCrediario
+  /// Positivo aumenta a dívida (compra); negativo reduz (pagamento/estorno)
+  valor          Int
+  descricao      String
+  pedidoId       String?
+  vencimento     DateTime?
+  formaPagamento String?
+  usuarioId      String?
+  criadoEm       DateTime         @default(now())
+
+  @@index([contaId, criadoEm])
+}
+
+enum TipoOrcamento {
+  ORCAMENTO
+  PRE_VENDA
+}
+
+enum StatusOrcamento {
+  ABERTO
+  CONVERTIDO
+  CANCELADO
+}
+
+/// Orçamento para o cliente ou pré-venda montada no balcão para o caixa finalizar
+model Orcamento {
+  id           String          @id @default(uuid())
+  numero       Int             @unique @default(autoincrement())
+  tipo         TipoOrcamento   @default(PRE_VENDA)
+  status       StatusOrcamento @default(ABERTO)
+  lojaId       String
+  vendedorId   String
+  clienteNome  String?
+  telefone     String?
+  observacao   String?
+  /// [{ produtoId, nome, quantidade, preco }]
+  itens        Json
+  total        Int
+  validoAte    DateTime
+  pedidoId     String?
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @updatedAt
+
+  @@index([lojaId, status])
+}
+
+enum StatusInventario {
+  ABERTO
+  FECHADO
+  CANCELADO
+}
+
+/// Inventário (balanço): fotografa os lotes, recebe a contagem e acerta as diferenças
+model Inventario {
+  id           String           @id @default(uuid())
+  numero       Int              @unique @default(autoincrement())
+  lojaId       String
+  descricao    String
+  status       StatusInventario @default(ABERTO)
+  criadoPorId  String
+  fechadoPorId String?
+  abertoEm     DateTime         @default(now())
+  fechadoEm    DateTime?
+  itens        InventarioItem[]
+
+  @@index([lojaId, status])
+}
+
+model InventarioItem {
+  id           String     @id @default(uuid())
+  inventarioId String
+  inventario   Inventario @relation(fields: [inventarioId], references: [id], onDelete: Cascade)
+  produtoId    String
+  loteId       String
+  produtoNome  String
+  loteCodigo   String
+  validade     DateTime
+  esperado     Int
+  contado      Int?
+
+  @@unique([inventarioId, loteId])
+}
+
+enum StatusCotacao {
+  ABERTA
+  FECHADA
+  CANCELADA
+}
+
+/// Cotação de compra: mesmos itens com preço de vários fornecedores
+model Cotacao {
+  id          String        @id @default(uuid())
+  numero      Int           @unique @default(autoincrement())
+  lojaId      String
+  descricao   String
+  status      StatusCotacao @default(ABERTA)
+  criadoPorId String
+  criadoEm    DateTime      @default(now())
+  fechadaEm   DateTime?
+  itens       CotacaoItem[]
+}
+
+model CotacaoItem {
+  id          String         @id @default(uuid())
+  cotacaoId   String
+  cotacao     Cotacao        @relation(fields: [cotacaoId], references: [id], onDelete: Cascade)
+  produtoId   String
+  produtoNome String
+  quantidade  Int
+  precos      CotacaoPreco[]
+}
+
+model CotacaoPreco {
+  id            String      @id @default(uuid())
+  itemId        String
+  item          CotacaoItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  fornecedorId  String
+  custoUnitario Int
+  prazoDias     Int?
+
+  @@unique([itemId, fornecedorId])
+}
+
+// ─────────────── Entrada de nota fiscal de compra (NF-e) ───────────────
+
+enum StatusNotaEntrada {
+  PENDENTE
+  LANCADA
+  DESCARTADA
+}
+
+/// NF-e de compra importada pelo XML (ou baixada pela chave): confere e dá entrada no estoque
+model NotaEntrada {
+  id             String            @id @default(uuid())
+  /// Chave de acesso de 44 dígitos (código de barras do DANFE)
+  chave          String            @unique
+  numero         Int
+  serie          Int
+  emitidaEm      DateTime
+  fornecedorId   String
+  lojaId         String
+  emitenteCnpj   String
+  emitenteNome   String
+  destCnpj       String?
+  valorTotal     Int
+  autorizada     Boolean           @default(false)
+  status         StatusNotaEntrada @default(PENDENTE)
+  /// Itens lidos do XML, com o vínculo ao produto e os lotes: ver ItemNotaEntrada em server/compras
+  itens          Json
+  duplicatas     Json
+  xml            String
+  origem         String            @default("xml")
+  compraId       String?
+  importadaPorId String
+  lancadaPorId   String?
+  lancadaEm      DateTime?
+  criadoEm       DateTime          @default(now())
+
+  @@index([status, criadoEm])
+}
+
+/// Memória de vínculo: o código que o fornecedor usa na nota → nosso produto (e quantas unidades vêm em cada)
+model CodigoFornecedor {
+  id           String   @id @default(uuid())
+  fornecedorId String
+  codigo       String
+  produtoId    String
+  fator        Int      @default(1)
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([fornecedorId, codigo])
 }

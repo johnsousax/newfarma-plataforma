@@ -8,6 +8,7 @@ import { exigirUsuario, ipAtual, limitarTaxa } from '@/server/auth';
 import { carrinhoAtual } from '@/server/carrinho';
 import { criarPedido, pagarPedido, cancelarPedido, confirmarPix } from '@/server/pedidos';
 import { validarDadosPagamento } from '@/server/pagamentos';
+import { rotinasSeVencidas } from '@/server/rotinas';
 import { enviarReceita } from '@/server/receitas';
 
 const checkoutSchema = z.object({
@@ -23,6 +24,8 @@ export async function finalizarPedido(entrada: unknown) {
   const r = await executar(async () => {
     const u = await exigirUsuario();
     await limitarTaxa(`checkout:${u.id}`, 10, 10 * 60_000);
+    // Antes de reservar: PIX vencidos de outros clientes devolvem o estoque (no máximo 1x por minuto)
+    await rotinasSeVencidas();
     const d = checkoutSchema.parse(entrada);
     const carrinho = await carrinhoAtual();
     if (!carrinho) throw new ErroNegocio('Seu carrinho está vazio.');

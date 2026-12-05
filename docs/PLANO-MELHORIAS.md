@@ -1,4 +1,4 @@
-# Plano de melhorias — New Farma Popular
+✅ (27/11: `/api/cron/cobrancas`) |✅ (27/11: cotação) |✅ (27/11: entrada por XML ou chave) |✅ (27/11: `/consulta-preco`) |✅ (27/11: inventário) |✅ (27/11: crediário e convênios) |✅ (27/11: comissão) |✅ (27/11: pré-venda e orçamento) |# Plano de melhorias — New Farma Popular
 
 Origem: relatórios NexusUp sobre o DNA Pharmacy (Relatório Completo, Pontos de Melhoria, Cenários de
 Risco, Funcionalidades/Integrações/Segurança, Proposta de Serviços — 24/11/2026). Cada item do DNA foi
@@ -33,7 +33,7 @@ Legenda: ✅ feito · 🔧 em andamento · ⏳ pendente · 🔑 depende de crede
 
 | # | Item | Equivalente | Status |
 |---|---|---|---|
-| 3.1 | Sincronização por eventos (hoje polling) | `setInterval` não roda na Vercel (serverless): trocar por Vercel Cron autenticado + webhooks; painel com pedidos novos em tempo real | ⏳ |
+| 3.1 | Sincronização por eventos (hoje polling) | `setInterval` não roda na Vercel (serverless): trocar por Vercel Cron autenticado + webhooks; painel com pedidos novos em tempo real | ✅ Vercel Cron (`/api/cron/rotinas`, `CRON_SECRET`) + carona no tráfego com trava no banco (1x/min) · 👤 cadastrar `CRON_SECRET` na Vercel |
 | 3.2 | Monitoração, retry e dead-letter | Fila de tarefas no banco (e-mail, WhatsApp, nota fiscal) com nova tentativa progressiva, fila de falhas e reprocessamento pelo painel | ⏳ |
 | 3.3 | Alerta quando parceiro cair | `/api/saude` + tela "Saúde do sistema" + alerta por WhatsApp/e-mail ao dono | ⏳ |
 | 3.4 | Governança de fornecedores (Bubble.io) | Documento de governança: Vercel, Supabase, Evolution, Anthropic, Resend — DPA/LGPD, região dos dados, plano de saída; exportação completa da base | ⏳ |
@@ -44,15 +44,15 @@ Legenda: ✅ feito · 🔧 em andamento · ⏳ pendente · 🔑 depende de crede
 | # | Funcionalidade | Status |
 |---|---|---|
 | 4.1 | Troca e devolução com crédito do cliente (estorno de estoque e financeiro) | ⏳ |
-| 4.2 | Pré-venda e orçamento (balcão → caixa) | ⏳ |
-| 4.3 | Comissão por vendedor + relatório | ⏳ |
-| 4.4 | Crediário / convênio com empresas (limite, fatura, baixa) | ⏳ |
-| 4.5 | Balanço / inventário (contagem, divergência, ajuste auditado) | ⏳ |
+| 4.2 | Pré-venda e orçamento (balcão → caixa) | ✅ (27/11: pré-venda e orçamento) |
+| 4.3 | Comissão por vendedor + relatório | ✅ (27/11: comissão) |
+| 4.4 | Crediário / convênio com empresas (limite, fatura, baixa) | ✅ (27/11: crediário e convênios) |
+| 4.5 | Balanço / inventário (contagem, divergência, ajuste auditado) | ✅ (27/11: inventário) |
 | 4.6 | Etiquetas de preço e de gôndola (impressão) | ⏳ |
-| 4.7 | Terminal de consulta de preço (totem com leitor) | ⏳ |
-| 4.8 | Entrada de nota por XML (NF-e do fornecedor → compra + lotes + custo) | ⏳ |
-| 4.9 | Cotação com fornecedores e comparativo | ⏳ |
-| 4.10 | Cobrança automática (lembretes de vencimento do crediário/contas) | ⏳ |
+| 4.7 | Terminal de consulta de preço (totem com leitor) | ✅ (27/11: /consulta-preco) |
+| 4.8 | Entrada de nota por XML (NF-e do fornecedor → compra + lotes + custo) | ✅ (27/11: entrada por XML ou chave) |
+| 4.9 | Cotação com fornecedores e comparativo | ✅ (27/11: cotação) |
+| 4.10 | Cobrança automática (lembretes de vencimento do crediário/contas) | ✅ (27/11: /api/cron/cobrancas) |
 | 4.11 | Relatórios de devolução, comissão e estoque | ⏳ |
 | 4.12 | Contingência da NFC-e (SEFAZ fora) | ⏳ 🔑 |
 | 4.13 | PBM, TEF, boletos CNAB, SNGPC transmissão, NF-e real | ⏳ 🔑 adaptadores prontos, ligar com o contrato de cada fornecedor |
@@ -62,10 +62,19 @@ Legenda: ✅ feito · 🔧 em andamento · ⏳ pendente · 🔑 depende de crede
 | # | Item | Status |
 |---|---|---|
 | 5.1 | Atualização sem parada: migrações expand/contract, migração no CI antes do deploy, modo manutenção | ⏳ |
-| 5.2 | Região: Vercel `iad1` (EUA) → `gru1` (São Paulo), perto do banco e do cliente | ⏳ 👤 |
+| 5.2 | Região: Vercel `iad1` (EUA) → `gru1` (São Paulo), perto do banco e do cliente | ✅ `vercel.json` (`regions: ["gru1"]`) |
 | 5.3 | Testes automatizados de cada item acima | ⏳ |
 | 5.4 | Relatório antes → depois (padrão NexusUp) | ⏳ |
 
 Itens do DNA que **não se aplicam** a uma plataforma web e por quê: migração do Firebird 2.5 (aqui já é
 PostgreSQL atual), compartilhamento de rede Windows e `DerrubaFirebird.exe` (não há pasta compartilhada nem
 banco em arquivo local), auto-update de executáveis (substituído pela cadeia CI → Vercel, item 2.6).
+
+## Unificação das versões (05/12/2026)
+
+As versões de 25/11 (branch `melhorias/plano-nexusup`: segurança da Fase 1 e 2 e vistoria) e de 27/11 (`main`: ERP, nota de entrada, Focus NFe) foram juntadas:
+
+- **Segurança:** fica a da vistoria (2FA obrigatório da equipe, modo protegido, sessões, auditoria assinada com HMAC). A tela de 2FA de 27/11 virou redirecionamento: `/admin/seguranca` → `/conta/seguranca` e `/entrar/codigo` → `/entrar/verificacao`.
+- **Compatível com o que já está em produção:** códigos de recuperação de 8 caracteres (27/11) continuam valendo; a cadeia de auditoria confere os três formatos (versão 1, versão 2 de 27/11 e HMAC). Registro sem assinatura depois de 06/12/2026 é tratado como adulteração.
+- **Banco:** o schema unificado é idêntico ao de produção. Única migração nova: validade de 90 dias para links de entregador que ficaram sem data.
+- **👤 Depois do deploy:** cada pessoa da equipe sem 2FA será levada a ativá-lo no próximo login; rodar `npm run recifrar` (cifra telefones/endereços gravados em texto pela versão de 27/11 e preenche o índice do WhatsApp).

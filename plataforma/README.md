@@ -87,12 +87,14 @@ tests/             testes de integração (Vitest + Postgres real)
 | O quê | Onde |
 |---|---|
 | Prévia (produção do projeto novo) | https://newfarma-plataforma.vercel.app |
-| Projeto Vercel | `newfarma-plataforma` (região iad1). Cada push na `main` publica sozinho; o diretório raiz é `plataforma/` |
+| Projeto Vercel | `newfarma-plataforma` (região gru1, São Paulo — `vercel.json`). Cada push na `main` publica sozinho; o diretório raiz é `plataforma/` |
 | Código | https://github.com/johnsousax/newfarma-plataforma (privado) |
 | Banco | Supabase "Fluxo zero", **schema `newfarma`**, usuário exclusivo `newfarma_app` (não acessa as tabelas dos outros projetos) |
 | Site antigo | Projeto Vercel `newfarmapopular`, ainda servindo newpopularfarma.com.br até a virada |
 
-Migrações em produção: `DATABASE_URL_MIGRACAO=<pooler porta 5432 ?schema=newfarma> npx prisma migrate deploy`.
+Migrações em produção: o CI aplica sozinho depois do push na `main` (secret `DATABASE_URL_MIGRACAO` no ambiente `producao` do GitHub). À mão: `DATABASE_URL_MIGRACAO=<pooler porta 5432 ?schema=newfarma> npx prisma migrate deploy`.
+
+Rotinas automáticas: a Vercel chama `/api/cron/rotinas` (PIX vencido devolve o estoque) e `/api/cron/cobrancas` (lembretes do crediário) com o `CRON_SECRET`; o painel e o checkout também disparam as rotinas, no máximo 1x por minuto.
 
 ## Antes de publicar (dados da New Farma)
 

@@ -79,6 +79,31 @@ describe('segurança e criptografia', () => {
     await adulterar(ultimo.acao, ultimo.hash);
     expect((await verificarCadeia()).integra).toBe(true);
   });
+
+  it('auditoria: trocar o registro por um hash sem assinatura (formato antigo) ou mexer na versão é detectado', async () => {
+    await auditar('teste.rebaixar', { detalhes: { z: 1 } });
+    const ultimo = await db.auditoria.findFirstOrThrow({ orderBy: { seq: 'desc' } });
+    expect(ultimo.versaoHash).toBe(3);
+    const { createHash } = await import('node:crypto');
+    const { jsonCanonico } = await import('@/server/auditoria');
+    const base = { acao: 'teste.rebaixado', usuarioId: ultimo.usuarioId, alvo: ultimo.alvo, ip: ultimo.ip, detalhes: ultimo.detalhes, criadoEm: ultimo.criadoEm.toISOString(), hashAnterior: ultimo.hashAnterior };
+    const v2 = createHash('sha256').update(jsonCanonico(base)).digest('hex');
+    const adulterar = (acao: string, hash: string, versao: number) => db.$transaction(async (t) => {
+      await t.$executeRawUnsafe('SET LOCAL session_replication_role = replica');
+      await t.$executeRaw`UPDATE "Auditoria" SET "acao" = ${acao}, "hash" = ${hash}, "versaoHash" = ${versao} WHERE "seq" = ${ultimo.seq}`;
+    });
+    await adulterar('teste.rebaixado', v2, 2);
+    expect((await verificarCadeia()).falhaEm).toBe(ultimo.seq);
+    await adulterar(ultimo.acao, ultimo.hash, 1);
+    expect((await verificarCadeia()).falhaEm).toBe(ultimo.seq);
+    await adulterar(ultimo.acao, ultimo.hash, 3);
+    expect((await verificarCadeia()).integra).toBe(true);
+  });
+
+  it('auditoria continua íntegra com detalhes em qualquer ordem de chaves (jsonb reordena)', async () => {
+    await auditar('teste.ordem', { detalhes: { zeta: 1, alfa: { y: 2, b: [3, { k: 'v', a: null }] }, meio: new Date('2026-01-01T00:00:00Z').toISOString(), longaChave: true } });
+    expect((await verificarCadeia()).integra).toBe(true);
+  });
 });
 
 describe('ANVISA', () => {

@@ -1,4 +1,5 @@
 import 'server-only';
+import { estornarCompraDoPedido } from './crediario';
 import { db, type Tx } from './db';
 import { config } from './config';
 import { ErroNegocio } from './erros';
@@ -251,6 +252,7 @@ export async function cancelarPedido(pedidoId: string, motivo: string, quem: { u
       if (u) garantirLoja(u, pedido.lojaId);
     }
     await liberar(tx, pedido.lojaId, pedido.itens, { pedidoId: pedido.id, usuarioId: u?.id });
+    await estornarCompraDoPedido(tx, pedido.id, u?.id ?? null);
     for (const pg of pedido.pagamentos) {
       if (pg.status === 'APROVADO') await tx.pagamento.update({ where: { id: pg.id }, data: { status: 'ESTORNADO' } });
       if (pg.status === 'PENDENTE') await tx.pagamento.update({ where: { id: pg.id }, data: { status: 'EXPIRADO' } });

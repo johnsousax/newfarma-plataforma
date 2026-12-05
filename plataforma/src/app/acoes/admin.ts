@@ -441,10 +441,12 @@ export async function finalizarVendaPdv(dados: unknown) {
       itens: z.array(z.object({ produtoId: uuid, quantidade: z.number().int().min(1).max(100) })).min(1).max(100),
       metodo: z.enum(MetodoPagamento), valorRecebido: z.number().int().min(0).optional(),
       cpf: z.string().transform((s) => s.replace(/\D/g, '')).optional(), receitaConferida: z.boolean().optional(), registroPrescritor: z.string().max(30).optional(),
+      vendedorId: uuid.optional(), contaCrediarioId: uuid.optional(), orcamentoId: uuid.optional(),
     }).parse(dados);
     // Controlado (Portaria 344/98) no balcão: identidade do farmacêutico confirmada
     const controlados = await db.produto.count({ where: { id: { in: d.itens.map((i) => i.produtoId) }, classificacao: 'CONTROLADO' } });
     if (controlados) await exigirReautenticacao();
+    if (d.metodo === 'CREDIARIO' || d.metodo === 'CONVENIO') await exigirPermissao('venderCrediario');
     const r = await venderBalcao(u, { ...d, cpf: d.cpf || undefined });
     let nota: string | null = null;
     const { configuracoes } = await import('@/server/configuracoes');

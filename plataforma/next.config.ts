@@ -47,6 +47,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: seguranca }];
   },
+  // Endereços da versão de 27/11, unificada com a tela de segurança da conta
+  async redirects() {
+    return [
+      { source: '/admin/seguranca', destination: '/conta/seguranca', permanent: true },
+      { source: '/entrar/codigo', destination: '/entrar/verificacao', permanent: true },
+    ];
+  },
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },

@@ -144,8 +144,10 @@ export async function conferirSegundoFator(usuarioId: string, codigo: string): P
     const r = await db.usuario.updateMany({ where: { id: usuarioId, OR: [{ totpUltimoPasso: null }, { totpUltimoPasso: { lt: passo } }] }, data: { totpUltimoPasso: passo } });
     return r.count ? 'totp' : null;
   }
-  const h = indiceRecuperacao(codigo);
-  if (normalizarRecuperacao(codigo).length === 10 && u.codigosRecuperacao.includes(h)) {
+  const norm = normalizarRecuperacao(codigo);
+  // Formato atual (10 caracteres, índice HMAC) ou o de 27/11 (8 caracteres, SHA-256), que pode existir em produção
+  const h = norm.length === 10 ? indiceRecuperacao(codigo) : norm.length === 8 ? sha256(norm) : null;
+  if (h && u.codigosRecuperacao.includes(h)) {
     // Consumo atômico: só uma requisição remove o código (V14)
     const n = await db.$executeRaw`UPDATE "Usuario" SET "codigosRecuperacao" = array_remove("codigosRecuperacao", ${h}) WHERE id = ${usuarioId} AND ${h} = ANY("codigosRecuperacao")`;
     return n ? 'recuperacao' : null;

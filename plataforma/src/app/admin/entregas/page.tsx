@@ -129,7 +129,7 @@ async function Motoboys({ sp }: { sp: Record<string, string | string[] | undefin
                 <a href={`/entregador/${m.token}`} target="_blank" className="link">Abrir app do entregador</a>
                 <a href={linkWhatsPara(m.telefone, 'OlÃ¡! Este Ã© o seu link de entregas da farmÃ¡cia:') ?? '#'} target="_blank" rel="noopener noreferrer" className="link">WhatsApp</a>
                 <BotaoAcao confirmar="Gerar um novo link? O link atual deixa de funcionar." acao={novoLinkMotoboyAcao.bind(null, m.id)}>Renovar link</BotaoAcao>
-                {m.tokenExpiraEm && <span className={diasAte(m.tokenExpiraEm) < 7 ? 'font-semibold text-rose-700' : 'text-slate-500'}>{diasAte(m.tokenExpiraEm) < 0 ? 'Link vencido â€” renove' : `Link vale atÃ© ${m.tokenExpiraEm.toLocaleDateString('pt-BR')}`}</span>}
+                {!m.tokenExpiraEm && <span className="font-semibold text-rose-700">Link sem validade — renove</span>}{m.tokenExpiraEm && <span className={diasAte(m.tokenExpiraEm) < 7 ? 'font-semibold text-rose-700' : 'text-slate-500'}>{diasAte(m.tokenExpiraEm) < 0 ? 'Link vencido â€” renove' : `Link vale atÃ© ${m.tokenExpiraEm.toLocaleDateString('pt-BR')}`}</span>}
               </div>
               <details><summary className="cursor-pointer text-sm font-semibold text-marca-700">Editar</summary><div className="mt-3"><CamposMotoboy m={m} /></div></details>
             </article>

@@ -10,6 +10,7 @@ export const INTEGRACOES = {
   EVOLUTION_URL: { nome: 'WhatsApp · endereço do servidor Evolution API', formato: /^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/ },
   EVOLUTION_API_KEY: { nome: 'WhatsApp · chave da Evolution API', formato: /^\S{10,200}$/ },
   WHATSAPP_WEBHOOK_TOKEN: { nome: 'WhatsApp · token interno do webhook', formato: /^[\w-]{24,}$/ },
+  FOCUSNFE_TOKEN: { nome: 'Notas fiscais · token da Focus NFe (baixar notas de compra pela chave)', formato: /^[A-Za-z0-9]{20,80}$/ },
 } as const;
 export type ChaveIntegracao = keyof typeof INTEGRACOES;
 
@@ -51,7 +52,7 @@ export async function removerSegredo(chave: ChaveIntegracao, usuarioId: string) 
  * Política de rotação (cofre de segredos): chave de API a cada 180 dias; token interno do webhook a
  * cada 90. Vencido aparece em Integrações e na Saúde do sistema.
  */
-export const ROTACAO_DIAS: Record<ChaveIntegracao, number> = { ANTHROPIC_API_KEY: 180, EVOLUTION_URL: 3650, EVOLUTION_API_KEY: 180, WHATSAPP_WEBHOOK_TOKEN: 90 };
+export const ROTACAO_DIAS: Record<ChaveIntegracao, number> = { ANTHROPIC_API_KEY: 180, EVOLUTION_URL: 3650, EVOLUTION_API_KEY: 180, WHATSAPP_WEBHOOK_TOKEN: 90, FOCUSNFE_TOKEN: 180 };
 
 export async function situacaoIntegracoes() {
   const salvas = await db.integracao.findMany();

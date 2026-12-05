@@ -46,6 +46,8 @@ export const METODO_PAGAMENTO: Record<MetodoPagamento, string> = {
   CARTAO_DEBITO: 'Cartão de débito',
   PIX: 'PIX',
   DINHEIRO: 'Dinheiro',
+  CREDIARIO: 'Crediário (fiado)',
+  CONVENIO: 'Convênio',
 };
 
 export const PAPEL: Record<Papel, string> = {
@@ -90,6 +92,14 @@ export const PERMISSOES = {
   cancelarNota: ['GERENTE', 'ADMIN'],
   sangria: ['ATENDENTE', 'FARMACEUTICO', 'GERENTE', 'ADMIN'],
   exportar: ['GERENTE', 'ADMIN'],
+  orcamentos: ['ATENDENTE', 'FARMACEUTICO', 'GERENTE', 'ADMIN'],
+  crediario: ['GERENTE', 'ADMIN'],
+  venderCrediario: ['ATENDENTE', 'FARMACEUTICO', 'GERENTE', 'ADMIN'],
+  convenios: ['GERENTE', 'ADMIN'],
+  comissoes: ['ADMIN'],
+  inventario: ['FARMACEUTICO', 'GERENTE', 'ADMIN'],
+  backup: ['ADMIN'],
+  notasEntrada: ['FARMACEUTICO', 'GERENTE', 'ADMIN'],
 } as const satisfies Record<string, Papel[]>;
 
 export type Permissao = keyof typeof PERMISSOES;
@@ -124,6 +134,14 @@ export const DESCRICAO_PERMISSAO: Record<Permissao, string> = {
   cancelarNota: 'Cancelar notas fiscais (ação protegida)',
   sangria: 'Sangria e suprimento do caixa (ação protegida)',
   exportar: 'Exportar dados: relatórios em CSV e arquivo do SNGPC',
+  orcamentos: 'Orçamentos e pré-vendas',
+  crediario: 'Crediário: contas dos clientes, limites, recebimentos e cobrança',
+  venderCrediario: 'Vender no crediário ou convênio pelo caixa',
+  convenios: 'Convênios com empresas',
+  comissoes: 'Comissões dos vendedores',
+  inventario: 'Inventário (balanço) do estoque',
+  backup: 'Baixar cópia de segurança dos dados',
+  notasEntrada: 'Dar entrada de notas fiscais de compra (XML / chave) no estoque',
 };
 
 /**

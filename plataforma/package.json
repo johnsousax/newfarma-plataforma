@@ -49,7 +49,8 @@
     "vitest": "^5.1.1"
   },
   "overrides": {
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "cross-spawn": "^7.1.2"
   },
   "engines": {
     "node": ">=22.12"
